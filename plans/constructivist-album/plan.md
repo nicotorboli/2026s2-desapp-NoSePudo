@@ -1,6 +1,7 @@
-# Constructivist album — P1 (foundation) and P2 (catalog)
+# Constructivist album — P1-P8 (cover, catalog, detail, auth, ranking, portfolio, P2P, admin)
 
-Design: `docs/designs/2026-11-26-constructivist-album.md`. Branch `redesign-front`. No commit made.
+Design: `docs/designs/2026-11-26-constructivist-album.md`. Branch `redesign-front`. Committed in
+`4718538`.
 
 ## P1 — foundation and cover
 
@@ -69,12 +70,7 @@ Design: `docs/designs/2026-11-26-constructivist-album.md`. Branch `redesign-fron
   grid description and citations.
 - Design doc — component tree note recording the two presentational markup touches.
 
-Accepted intermediate states: `PlayerQuote` and `PlayerStatistics` keep the old cream-card palette on
-the new paper sheet until P4; `PlayerTrade` keeps its old card in the narrow column until P5. Above
-roughly 1000px the split is 61.8/38.2; between 768px and that point the 360px trade floor compresses
-it toward 50/50, which is deliberate.
-
-## P4 — quote and statistics (implemented, uncommitted)
+## P4 — quote and statistics (implemented)
 
 - `frontend/src/components/PlayerQuote/PlayerQuote.css` — paper slip with halftone and hard shadow;
   Anton title over an ink rule; `__current` price box on `--paper-deep` with tabular Anton price;
@@ -90,7 +86,7 @@ it toward 50/50, which is deliberate.
   on `display: block`; the history price column is ink, because `--green-ink` on zebra
   `--paper-deep` rows is 4.35:1.
 
-## P5 — trade (implemented, uncommitted)
+## P5 — trade (implemented)
 
 - `frontend/src/components/PlayerTrade/PlayerTrade.css` — order slip: ruled header, stamp tabs,
   paper form, receipt block, order-book ledger on `--paper-deep`, catalog-shaped auth gate.
@@ -103,7 +99,7 @@ it toward 50/50, which is deliberate.
   `.player-trade__reserved`, styled from the stylesheet with `--t1`, `--ink-muted` and
   `calc(var(--s1) / 2)`.
 
-## P6 — auth, ranking and portfolio (implemented, uncommitted)
+## P6 — auth, ranking and portfolio (implemented)
 
 - `frontend/src/components/AuthModal/AuthModal.css` — paper ticket on the ink/grain overlay; gold top
   band replaces the `#dfaf0f` double border; stamp tabs, paper fields, press submit, paper alert
@@ -119,11 +115,11 @@ it toward 50/50, which is deliberate.
 - Review fixes: P&L badges get a `--paper` chip so `--green-ink`/`--press-ink` text sits on paper
   (5.17:1 / 5.54:1) instead of `--paper-deep`.
 
-Checks after P4-P6: `npm run typecheck`, `npm run lint`, `npm run knip`, `npm run test` (16 files,
-58 tests) all pass. Inventory now 227 hex literals in 8 files, 15 hex-free; five media queries, all
-`min-width: 768px`.
+Historical checkpoint after P4-P6 (superseded by P7-P8): `npm run typecheck`, `npm run lint`,
+`npm run knip`, `npm run test` (16 files, 58 tests) all pass. Inventory then was 227 hex literals in
+8 files, 15 hex-free; five media queries, all `min-width: 768px`.
 
-## P7 — P2P and admin (implemented, uncommitted)
+## P7 — P2P and admin (implemented)
 
 - `frontend/src/pages/P2PCreatePage/P2PCreatePage.css` — offer docket: paper sheet, ruled header,
   paper form controls, receipt summary, share-link ticket, green success stamp, catalog-shaped
@@ -145,7 +141,7 @@ Checks after P4-P6: `npm run typecheck`, `npm run lint`, `npm run knip`, `npm ru
 - Review: no fixes needed. Class parity, scoped selectors, focus rings, violet usage (paper text on
   violet only) and contrast all verified.
 
-## P8 — removal (implemented, uncommitted)
+## P8 — removal (implemented)
 
 - `frontend/src/index.css` — deleted the five legacy aliases and dropped `"Rubik"` from
   `--font-body`. The 13 palette literals are untouched.
@@ -158,8 +154,8 @@ anywhere under `frontend/`.
 
 ## Status
 
-All passes P1-P8 are implemented. The only outstanding item is the commit; `ScoreBar.tsx:20` is the
-only remaining inline style in `frontend/src` (a dynamic width).
+All passes P1-P8 are complete and committed in `4718538` on `redesign-front`. `ScoreBar.tsx:20` is
+the only remaining inline style in `frontend/src` (a dynamic width).
 
 ## Checks
 
@@ -168,7 +164,7 @@ only remaining inline style in `frontend/src` (a dynamic width).
 `specs/` file was touched. The `.tsx` edits are presentational only: the P3
 `player-card__value--shirt` class and `player-score__history-wrap`, the P4
 `player-stats__history-wrap`, and the presentational moves in `PlayerTrade.tsx` and
-`PortfolioPage.tsx`. Visual
-checks with Firefox headless against the built CSS at 1440px and 390px for the catalog and the
-detail page, plus 768px and 900px for the filter and header; P4-P8 were reviewed statically
-(class parity, hex/alias counts, scoped selectors, contrast) and against the shared build.
+`PortfolioPage.tsx`. Visual checks with Firefox headless against the built CSS at 1440px and 390px
+for the catalog and the detail page, plus 768px and 900px for the filter and header; P4-P8 were
+reviewed statically (class parity, hex/alias counts, scoped selectors, contrast) and then the
+affected surfaces were checked visually and confirmed to render correctly.
