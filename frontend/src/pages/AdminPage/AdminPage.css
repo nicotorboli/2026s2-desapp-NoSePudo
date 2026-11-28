@@ -1,16 +1,5 @@
 .admin-page {
-  width: calc(100% - var(--s3) * 2);
-  max-width: var(--page);
-  margin: var(--s3) auto;
-  padding: var(--s3) var(--s2);
-  flex: 1;
-  background-color: var(--paper);
-  background-image: var(--halftone);
-  background-size: var(--halftone-tile) var(--halftone-tile);
-  border: var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hard);
-  color: var(--ink);
+  min-width: 0;
 }
 
 .admin-page__header {
@@ -26,9 +15,7 @@
 
 .admin-page__title {
   margin: 0 0 var(--s1);
-  font-family: var(--font-display);
   font-size: var(--t6);
-  font-weight: 400;
   line-height: 0.98;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -82,8 +69,8 @@
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
-  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out,
-    box-shadow 0.15s ease-in-out;
+  transition: background-color var(--motion) ease-in-out, color var(--motion) ease-in-out,
+    box-shadow var(--motion) ease-in-out;
 }
 
 .admin-page__logout:hover {
@@ -93,9 +80,6 @@
 }
 
 .admin-page__nav {
-  position: sticky;
-  top: var(--s1);
-  z-index: 10;
   display: flex;
   flex-wrap: wrap;
   gap: var(--s1);
@@ -120,8 +104,8 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   text-decoration: none;
-  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out,
-    box-shadow 0.15s ease-in-out;
+  transition: background-color var(--motion) ease-in-out, color var(--motion) ease-in-out,
+    box-shadow var(--motion) ease-in-out;
 }
 
 .admin-page__nav-link:hover {
@@ -139,10 +123,6 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s4);
-}
-
-.admin-page__sections > section {
-  scroll-margin-top: var(--s5);
 }
 
 .admin-page--denied {
@@ -180,4 +160,16 @@
 
 .admin-page__denied-card .admin-page__logout {
   font-size: var(--t2);
+}
+
+@media (min-width: 768px) {
+  .admin-page__nav {
+    position: sticky;
+    top: var(--s1);
+    z-index: 10;
+  }
+
+  .admin-page__sections > section {
+    scroll-margin-top: calc(var(--s5) + var(--s2));
+  }
 }

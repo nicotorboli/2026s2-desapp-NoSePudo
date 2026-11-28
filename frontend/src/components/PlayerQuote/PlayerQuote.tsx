@@ -91,22 +91,24 @@ export const PlayerQuote: React.FC<PlayerQuoteProps> = ({ playerId }) => {
         ) : quotes.length === 0 ? (
           <p className="player-quote__empty">Sin cotizaciones registradas</p>
         ) : (
-          <table className="player-quote__history">
-            <thead>
-              <tr>
-                <th scope="col">Fecha</th>
-                <th scope="col">Precio</th>
-              </tr>
-            </thead>
-            <tbody>
-              {quotes.map((quote, index) => (
-                <tr key={`${quote.createdAt}-${index}`}>
-                  <td>{formatDateTime(quote.createdAt)}</td>
-                  <td>{`${formatCredits(quote.price)} Créditos`}</td>
+          <div className="ledger-scroll">
+            <table className="player-quote__history ledger ledger--compact ledger--nowrap">
+              <thead>
+                <tr>
+                  <th scope="col">Fecha</th>
+                  <th scope="col">Precio</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {quotes.map((quote, index) => (
+                  <tr key={`${quote.createdAt}-${index}`}>
+                    <td>{formatDateTime(quote.createdAt)}</td>
+                    <td>{`${formatCredits(quote.price)} Créditos`}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         )}
       </div>
 
@@ -124,7 +126,7 @@ export const PlayerQuote: React.FC<PlayerQuoteProps> = ({ playerId }) => {
           />
           <button
             type="submit"
-            className="player-quote__search-button"
+            className="player-quote__search-button stamp-button"
             disabled={!date || isSearching}
           >
             {isSearching ? 'Buscando...' : 'Consultar'}

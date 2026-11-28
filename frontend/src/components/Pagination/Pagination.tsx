@@ -25,7 +25,7 @@ export const Pagination: React.FC<PaginationProps> = ({
     <nav className="pagination" aria-label="Navegación de paginación">
       <button
         type="button"
-        className={`pagination__button ${isFirstPage ? 'pagination__button--disabled' : ''}`}
+        className="pagination__button stamp-button"
         disabled={isFirstPage}
         onClick={() => onPageChange(page - 1)}
         aria-label="Página anterior"
@@ -39,7 +39,7 @@ export const Pagination: React.FC<PaginationProps> = ({
 
       <button
         type="button"
-        className={`pagination__button ${isLastPage ? 'pagination__button--disabled' : ''}`}
+        className="pagination__button stamp-button"
         disabled={isLastPage}
         onClick={() => onPageChange(page + 1)}
         aria-label="Página siguiente"

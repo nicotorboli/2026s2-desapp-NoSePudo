@@ -15,9 +15,7 @@
 
 .coefficient-section__title {
   margin: 0 0 var(--s1);
-  font-family: var(--font-display);
   font-size: var(--t5);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -32,57 +30,12 @@
 }
 
 .coefficient-section__table-wrapper {
-  width: 100%;
+  min-width: 0;
   margin-top: var(--s2);
-  overflow-x: auto;
-  background-color: var(--paper);
-  border: var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hard-sm);
 }
 
 .coefficient-section__table {
-  width: 100%;
   min-width: 720px;
-  border-collapse: collapse;
-  font-family: var(--font-body);
-  font-size: var(--t2);
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-}
-
-.coefficient-section__table thead {
-  background-color: var(--ink);
-}
-
-.coefficient-section__table th {
-  padding: var(--s2) var(--s3);
-  color: var(--paper);
-  font-size: var(--t1);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.coefficient-section__table td {
-  padding: var(--s2) var(--s3);
-  border-bottom: 1px solid var(--paper-edge);
-  color: var(--ink);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.coefficient-section__table tbody tr:nth-child(even) {
-  background-color: var(--paper-deep);
-}
-
-.coefficient-section__table tbody tr:hover {
-  background-color: color-mix(in srgb, var(--press) 12%, var(--paper));
-}
-
-.coefficient-section__table tbody tr:last-child td {
-  border-bottom: none;
 }
 
 .coefficient-section__league {
@@ -136,7 +89,7 @@
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
+  transition: box-shadow var(--motion) ease-in-out;
 }
 
 .coefficient-section__button:hover:not(:disabled) {

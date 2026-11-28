@@ -40,10 +40,6 @@
   padding: 0;
 }
 
-.navbar__logo {
-  font-size: var(--t4);
-}
-
 .navbar__title {
   font-family: var(--font-display);
   font-size: var(--t6);
@@ -107,33 +103,25 @@
   color: var(--paper);
 }
 
-.navbar__user-badge {
-  color: var(--gold);
-  font-weight: 700;
-}
-
 .navbar__auth-button {
   background: var(--gold);
   color: var(--ink);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius);
   padding: var(--s1) var(--s3);
-  font-family: var(--font-body);
-  font-size: var(--t2);
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  box-shadow: var(--shadow-hard-sm);
 }
 
 .navbar__auth-button:hover {
-  transform: translateY(-1px);
+  transform: translateY(var(--lift));
 }
 
 .navbar__auth-button:active {
-  box-shadow: none;
   transform: translateY(0);
+}
+
+.navbar__user-email {
+  min-width: 0;
+  color: var(--paper);
+  font-size: var(--t2);
+  overflow-wrap: anywhere;
 }
 
 .navbar__logout-button {
@@ -154,26 +142,4 @@
   background: var(--paper);
   color: var(--ink);
   border-color: var(--paper);
-}
-
-.navbar__nav {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: var(--s2);
-}
-
-.navbar__link {
-  background: none;
-  border: none;
-  color: var(--teal);
-  font: inherit;
-  font-weight: 600;
-  cursor: pointer;
-  padding: var(--s1) var(--s2);
-  border-radius: var(--radius);
-}
-
-.navbar__link:hover {
-  color: var(--gold);
 }

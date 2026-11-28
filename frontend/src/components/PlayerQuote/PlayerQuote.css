@@ -13,10 +13,8 @@
 .player-quote__title {
   margin: 0 0 var(--s2);
   padding-bottom: var(--s1);
-  border-bottom: 2px solid var(--ink);
-  font-family: var(--font-display);
+  border-bottom: var(--rule);
   font-size: var(--t5);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -35,7 +33,7 @@
 .player-quote__current {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--hair);
   margin-bottom: var(--s3);
   padding: var(--s2) var(--s3);
   background-color: var(--paper-deep);
@@ -87,43 +85,7 @@
 }
 
 .player-quote__history {
-  width: 100%;
-  margin: 0;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-.player-quote__history th,
-.player-quote__history td {
-  padding: var(--s1) var(--s2);
-  border-bottom: 1px solid var(--paper-edge);
-  font-size: var(--t2);
-  font-variant-numeric: tabular-nums;
-  color: var(--ink);
-}
-
-.player-quote__history th {
-  border-bottom: var(--rule-thin);
-  font-size: var(--t1);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  white-space: nowrap;
-  color: var(--ink-muted);
-}
-
-.player-quote__history td:last-child {
-  font-weight: 600;
-  white-space: nowrap;
-  color: var(--ink);
-}
-
-.player-quote__history tbody tr:nth-child(even) {
-  background-color: var(--paper-deep);
-}
-
-.player-quote__history tbody tr:last-child td {
-  border-bottom: none;
+  min-width: 0;
 }
 
 .player-quote__search {
@@ -165,36 +127,13 @@
 .player-quote__search-button {
   flex: 0 0 auto;
   padding: var(--s1) var(--s3);
-  background-color: var(--press);
-  border: var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hard-sm);
-  font-family: var(--font-body);
-  font-size: var(--t2);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--ink);
-  cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
-}
-
-.player-quote__search-button:hover:not(:disabled) {
-  box-shadow: var(--shadow-hard);
-}
-
-.player-quote__search-button:disabled {
-  background-color: var(--paper-deep);
-  border-color: var(--paper-edge);
-  box-shadow: none;
-  color: var(--ink-muted);
-  cursor: not-allowed;
 }
 
 .player-quote__result {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--hair);
   margin-top: var(--s2);
   padding: var(--s2) var(--s3);
   background-color: var(--green);

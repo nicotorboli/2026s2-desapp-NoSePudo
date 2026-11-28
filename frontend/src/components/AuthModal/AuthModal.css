@@ -73,9 +73,7 @@
 .auth-modal__title {
   margin: 0 0 var(--s3);
   padding-right: calc(var(--s3) * 2);
-  font-family: var(--font-display);
   font-size: var(--t6);
-  font-weight: 400;
   line-height: 0.98;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -102,10 +100,10 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out;
+  transition: background-color var(--motion) ease-in-out, color var(--motion) ease-in-out;
 }
 
-.auth-modal__tab:hover {
+.auth-modal__tab:hover:not(.auth-modal__tab--active) {
   background-color: var(--paper);
   color: var(--ink);
 }
@@ -126,7 +124,7 @@
 .auth-modal__field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--s0);
   text-align: left;
 }
 
@@ -182,30 +180,8 @@
 
 .auth-modal__submit-btn {
   padding: var(--s2) var(--s3);
-  background-color: var(--press);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hard-sm);
-  color: var(--ink);
-  font-family: var(--font-body);
   font-size: var(--t3);
   font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
-}
-
-.auth-modal__submit-btn:hover:not(:disabled) {
-  box-shadow: var(--shadow-hard);
-}
-
-.auth-modal__submit-btn:disabled {
-  background-color: var(--paper-deep);
-  border-color: var(--ink-muted);
-  box-shadow: none;
-  color: var(--ink-muted);
-  cursor: not-allowed;
 }
 
 .auth-modal__footer {

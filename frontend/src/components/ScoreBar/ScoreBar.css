@@ -27,13 +27,13 @@
   height: 10px;
   background-color: var(--paper-deep);
   border: var(--rule-thin);
-  border-radius: 0;
+  border-radius: var(--radius);
   overflow: hidden;
 }
 
 .score-bar__fill {
   display: block;
   height: 100%;
-  background-color: var(--press);
-  border-radius: 0;
+  background-color: var(--press-ink);
+  border-radius: var(--radius);
 }

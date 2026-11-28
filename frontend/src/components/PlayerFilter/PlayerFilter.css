@@ -5,7 +5,7 @@
   align-items: flex-end;
   background-color: var(--paper-deep);
   border: var(--rule-thin);
-  border-radius: 0;
+  border-radius: var(--radius);
   box-shadow: var(--shadow-hard-sm);
   padding: var(--s3);
   margin-bottom: var(--s4);
@@ -30,12 +30,12 @@
 .player-filter__select {
   background-color: var(--paper);
   border: var(--rule-thin);
-  border-radius: 0;
+  border-radius: var(--radius);
   color: var(--ink);
   font-family: var(--font-body);
   font-size: var(--t3);
   padding: var(--s1) var(--s2);
-  transition: border-color 0.2s;
+  transition: border-color var(--motion);
   width: 100%;
   min-width: 0;
 }
@@ -55,26 +55,12 @@
 .player-filter__button {
   width: 100%;
   padding: var(--s1) var(--s2);
-  border: 2px solid var(--ink);
   white-space: nowrap;
-  border-radius: 0;
-  font-family: var(--font-body);
-  font-size: var(--t2);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
 }
 
 .player-filter__button--reset {
   background-color: var(--press);
   color: var(--ink);
-  box-shadow: var(--shadow-hard-sm);
-}
-
-.player-filter__button--reset:hover {
-  box-shadow: var(--shadow-hard);
 }
 
 @media (min-width: 768px) {

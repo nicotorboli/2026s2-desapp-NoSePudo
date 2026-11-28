@@ -15,9 +15,7 @@
 
 .strategy-section__title {
   margin: 0 0 var(--s1);
-  font-family: var(--font-display);
   font-size: var(--t5);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -64,9 +62,7 @@
 .strategy-section__card-title {
   margin: 0 0 var(--s1);
   color: var(--ink);
-  font-family: var(--font-display);
   font-size: var(--t4);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -75,7 +71,7 @@
 .strategy-section__badge {
   display: inline-block;
   align-self: flex-start;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   background-color: var(--press);
   border: var(--rule-thin);
   border-radius: var(--radius);
@@ -107,7 +103,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
+  transition: box-shadow var(--motion) ease-in-out;
 }
 
 .strategy-section__button:hover:not(:disabled) {

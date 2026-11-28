@@ -36,8 +36,8 @@ export const PlayerScore: React.FC<PlayerScoreProps> = ({ score, history }) => {
           </div>
 
           {history.length > 1 && (
-            <div className="player-score__history-wrap">
-              <table className="player-score__history">
+            <div className="ledger-scroll">
+              <table className="player-score__history ledger ledger--compact">
                 <thead>
                   <tr>
                     <th scope="col">Fecha</th>

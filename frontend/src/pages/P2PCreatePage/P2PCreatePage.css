@@ -1,15 +1,6 @@
 .p2p-create {
-  width: calc(100% - var(--s3) * 2);
+  min-width: 0;
   max-width: 650px;
-  margin: var(--s3) auto;
-  padding: var(--s3) var(--s2);
-  background-color: var(--paper);
-  background-image: var(--halftone);
-  background-size: var(--halftone-tile) var(--halftone-tile);
-  border: var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hard);
-  color: var(--ink);
 }
 
 .p2p-create__header {
@@ -27,9 +18,7 @@
   flex: 1 1 220px;
   min-width: 0;
   margin: 0;
-  font-family: var(--font-display);
   font-size: var(--t6);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -39,9 +28,7 @@
 
 .p2p-create__title {
   margin: 0 0 var(--s2);
-  font-family: var(--font-display);
   font-size: var(--t5);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -71,7 +58,7 @@
   text-transform: uppercase;
   color: var(--ink);
   cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
+  transition: box-shadow var(--motion) ease-in-out;
 }
 
 .p2p-create__back-btn:hover {
@@ -179,7 +166,7 @@
   max-width: 100%;
   padding: var(--s1) var(--s3);
   background-color: var(--paper);
-  border: 2px solid var(--ink);
+  border: var(--rule);
   border-radius: var(--radius);
   box-shadow: var(--shadow-hard-sm);
   font-family: var(--font-body);
@@ -189,7 +176,7 @@
   text-transform: uppercase;
   color: var(--ink);
   cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
+  transition: box-shadow var(--motion) ease-in-out;
   overflow-wrap: anywhere;
 }
 
@@ -239,7 +226,7 @@
   display: inline-block;
   align-self: flex-start;
   max-width: 100%;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   background-color: var(--green);
   border: var(--rule-thin);
   border-radius: var(--radius);
@@ -253,9 +240,7 @@
 
 .p2p-create__success-title {
   margin: 0;
-  font-family: var(--font-display);
   font-size: var(--t5);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -287,6 +272,11 @@
   overflow-wrap: anywhere;
 }
 
+.p2p-create__link-input[readonly] {
+  background-color: var(--paper-deep);
+  color: var(--ink-muted);
+}
+
 .p2p-create__success-details {
   display: flex;
   flex-direction: column;
@@ -298,27 +288,6 @@
   font-size: var(--t2);
   font-variant-numeric: tabular-nums;
   color: var(--ink);
-  overflow-wrap: anywhere;
-}
-
-.p2p-create__empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--s2);
-  min-width: 0;
-  padding: var(--s5) var(--s4);
-  border: 2px dashed var(--paper-edge);
-  border-radius: var(--radius);
-  text-align: center;
-  color: var(--ink);
-}
-
-.p2p-create__empty p {
-  margin: 0;
-  font-size: var(--t2);
-  line-height: 1.55;
-  color: var(--ink-muted);
   overflow-wrap: anywhere;
 }
 

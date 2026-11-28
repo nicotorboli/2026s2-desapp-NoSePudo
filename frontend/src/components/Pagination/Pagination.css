@@ -20,32 +20,6 @@
 
 .pagination__button {
   padding: var(--s1) var(--s3);
-  background-color: var(--press);
-  color: var(--ink);
-  border: 2px solid var(--ink);
-  border-radius: 0;
-  font-family: var(--font-body);
-  font-size: var(--t2);
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  box-shadow: var(--shadow-hard-sm);
-  cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
-}
-
-.pagination__button:hover:not(:disabled) {
-  box-shadow: var(--shadow-hard);
-}
-
-.pagination__button--disabled,
-.pagination__button:disabled {
-  background-color: var(--paper-deep);
-  color: var(--ink-muted);
-  border-color: var(--ink-muted);
-  box-shadow: none;
-  opacity: 1;
-  cursor: not-allowed;
 }
 
 @media (min-width: 768px) {

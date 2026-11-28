@@ -286,7 +286,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
           <button
             type="submit"
-            className="auth-modal__submit-btn"
+            className="auth-modal__submit-btn stamp-button"
             disabled={isSubmitting}
           >
             {isSubmitting

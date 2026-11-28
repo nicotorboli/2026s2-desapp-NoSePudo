@@ -73,7 +73,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
 
   if (!isAuthenticated || !user) {
     return (
-      <main className="portfolio-page">
+      <main className="page-sheet portfolio-page">
         <div className="portfolio-page__empty">
           <h2 className="portfolio-page__empty-title">Acceso restringido</h2>
           <p>Debes iniciar sesión para consultar tu patrimonio y órdenes de mercado.</p>
@@ -98,7 +98,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
   const isInitialLoading = isLoading && portfolio === null;
 
   return (
-    <main className="portfolio-page">
+    <main className="page-sheet portfolio-page">
       <header className="portfolio-page__header">
         <h1 className="portfolio-page__title">Mi Patrimonio</h1>
         <p className="portfolio-page__subtitle">
@@ -187,26 +187,26 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
 
       {isInitialLoading && (
         <div className="portfolio-page__loading" role="status">
-          <span className="portfolio-page__spinner" aria-hidden="true" />
+          <span className="spinner" aria-hidden="true" />
           <p>Cargando tu patrimonio...</p>
         </div>
       )}
 
       {!isInitialLoading && activeTab === 'positions' && (
-        <section className="portfolio-page__table-wrapper" aria-label="Tabla de posiciones">
-          {positions.length === 0 ? (
-            <div className="portfolio-page__empty">
-              <p className="portfolio-page__empty-title">Aún no poseés tokens de jugadores</p>
-              <p>Explorá el catálogo de jugadores y colocá tu primera orden de compra.</p>
-              <button
-                type="button"
-                className="portfolio-table__action-btn"
-                onClick={onBackToCatalog}
-              >
-                Ir al Catálogo
-              </button>
-            </div>
-          ) : (
+        positions.length === 0 ? (
+          <div className="sheet-empty">
+            <p className="sheet-empty__title">Aún no poseés tokens de jugadores</p>
+            <p className="sheet-empty__desc">Explorá el catálogo de jugadores y colocá tu primera orden de compra.</p>
+            <button
+              type="button"
+              className="portfolio-table__action-btn"
+              onClick={onBackToCatalog}
+            >
+              Ir al Catálogo
+            </button>
+          </div>
+        ) : (
+          <section className="portfolio-page__table-wrapper" aria-label="Tabla de posiciones">
             <table className="portfolio-table">
               <thead>
                 <tr>
@@ -266,18 +266,18 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                 })}
               </tbody>
             </table>
-          )}
-        </section>
+          </section>
+        )
       )}
 
       {!isInitialLoading && activeTab === 'orders' && (
-        <section className="portfolio-page__table-wrapper" aria-label="Tabla de órdenes abiertas">
-          {openOrders.length === 0 ? (
-            <div className="portfolio-page__empty">
-              <p className="portfolio-page__empty-title">No tenés órdenes abiertas activas</p>
-              <p>Todas tus órdenes han sido ejecutadas o canceladas.</p>
-            </div>
-          ) : (
+        openOrders.length === 0 ? (
+          <div className="sheet-empty">
+            <p className="sheet-empty__title">No tenés órdenes abiertas activas</p>
+            <p className="sheet-empty__desc">Todas tus órdenes han sido ejecutadas o canceladas.</p>
+          </div>
+        ) : (
+          <section className="portfolio-page__table-wrapper" aria-label="Tabla de órdenes abiertas">
             <table className="portfolio-table">
               <thead>
                 <tr>
@@ -336,19 +336,19 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                 ))}
               </tbody>
             </table>
-          )}
-        </section>
+          </section>
+        )
       )}
 
       {!isInitialLoading && activeTab === 'transactions' && (
-        <section className="portfolio-page__table-wrapper" aria-label="Historial de transacciones">
-          {!transactionsPage || transactionsPage.items.length === 0 ? (
-            <div className="portfolio-page__empty">
-              <p className="portfolio-page__empty-title">No hay transacciones registradas</p>
-              <p>Las compras y ventas ejecutadas aparecerán en esta tabla.</p>
-            </div>
-          ) : (
-            <>
+        !transactionsPage || transactionsPage.items.length === 0 ? (
+          <div className="sheet-empty">
+            <p className="sheet-empty__title">No hay transacciones registradas</p>
+            <p className="sheet-empty__desc">Las compras y ventas ejecutadas aparecerán en esta tabla.</p>
+          </div>
+        ) : (
+          <>
+            <section className="portfolio-page__table-wrapper" aria-label="Historial de transacciones">
               <table className="portfolio-table">
                 <thead>
                   <tr>
@@ -385,35 +385,35 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                   ))}
                 </tbody>
               </table>
+            </section>
 
-              {transactionsPage.totalPages > 1 && (
-                <div className="portfolio-page__pagination">
-                  <span>
-                    Página {transactionsPage.page} de {transactionsPage.totalPages} ({transactionsPage.total} operaciones)
-                  </span>
-                  <div className="portfolio-page__pagination-actions">
-                    <button
-                      type="button"
-                      className="portfolio-page__page-btn"
-                      disabled={txCurrentPage <= 1 || isLoading}
-                      onClick={() => setTxCurrentPage((p) => Math.max(1, p - 1))}
-                    >
-                      Anterior
-                    </button>
-                    <button
-                      type="button"
-                      className="portfolio-page__page-btn"
-                      disabled={txCurrentPage >= transactionsPage.totalPages || isLoading}
-                      onClick={() => setTxCurrentPage((p) => p + 1)}
-                    >
-                      Siguiente
-                    </button>
-                  </div>
+            {transactionsPage.totalPages > 1 && (
+              <div className="portfolio-page__pagination">
+                <span>
+                  Página {transactionsPage.page} de {transactionsPage.totalPages} ({transactionsPage.total} operaciones)
+                </span>
+                <div className="portfolio-page__pagination-actions">
+                  <button
+                    type="button"
+                    className="portfolio-page__page-btn"
+                    disabled={txCurrentPage <= 1 || isLoading}
+                    onClick={() => setTxCurrentPage((p) => Math.max(1, p - 1))}
+                  >
+                    Anterior
+                  </button>
+                  <button
+                    type="button"
+                    className="portfolio-page__page-btn"
+                    disabled={txCurrentPage >= transactionsPage.totalPages || isLoading}
+                    onClick={() => setTxCurrentPage((p) => p + 1)}
+                  >
+                    Siguiente
+                  </button>
                 </div>
-              )}
-            </>
-          )}
-        </section>
+              </div>
+            )}
+          </>
+        )
       )}
     </main>
   );

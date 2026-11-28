@@ -126,8 +126,8 @@ export const CoefficientSection: React.FC = () => {
       {message && <StatusMessage kind={message.kind}>{message.text}</StatusMessage>}
       {loadError && <StatusMessage kind="error">{loadError}</StatusMessage>}
 
-      <div className="coefficient-section__table-wrapper">
-        <table className="coefficient-section__table">
+      <div className="coefficient-section__table-wrapper ledger-wrap">
+        <table className="coefficient-section__table ledger ledger--compact ledger--paper-head">
           <thead>
             <tr>
               <th scope="col">Liga</th>

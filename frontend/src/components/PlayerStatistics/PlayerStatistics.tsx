@@ -117,8 +117,8 @@ export const PlayerStatistics: React.FC<PlayerStatisticsProps> = ({ stats }) => 
           <p className="player-stats__updated">Actualizado: {formatDate(latest.createdAt)}</p>
         </>
       ) : (
-        <div className="player-stats__history-wrap">
-          <table className="player-stats__history">
+        <div className="ledger-scroll">
+          <table className="player-stats__history ledger ledger--compact ledger--nowrap">
             <thead>
               <tr>
                 <th scope="col">Fecha</th>

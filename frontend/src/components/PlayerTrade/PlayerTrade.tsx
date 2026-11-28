@@ -86,14 +86,14 @@ export const PlayerTrade: React.FC<PlayerTradeProps> = ({
             <div className="player-trade__unauth-actions">
               <button
                 type="button"
-                className="player-trade__unauth-btn"
+                className="player-trade__unauth-btn stamp-button"
                 onClick={() => onOpenAuth('login')}
               >
                 Iniciar Sesión / Registrarse
               </button>
               <button
                 type="button"
-                className="player-trade__unauth-btn player-trade__unauth-btn--register"
+                className="player-trade__unauth-btn player-trade__unauth-btn--register stamp-button"
                 onClick={() => onOpenAuth('register')}
               >
                 Crear Cuenta (1,000 CR)
@@ -455,7 +455,7 @@ export const PlayerTrade: React.FC<PlayerTradeProps> = ({
 
         <button
           type="submit"
-          className={`player-trade__submit-btn ${
+          className={`player-trade__submit-btn stamp-button ${
             side === 'BUY' ? 'player-trade__submit-btn--buy' : 'player-trade__submit-btn--sell'
           }`}
           disabled={isSubmitting || (side === 'SELL' && availableTokens === 0)}

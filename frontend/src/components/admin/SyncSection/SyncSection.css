@@ -15,9 +15,7 @@
 
 .sync-section__title {
   margin: 0 0 var(--s1);
-  font-family: var(--font-display);
   font-size: var(--t5);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -68,9 +66,7 @@
 .sync-section__card-title {
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-display);
   font-size: var(--t4);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -78,7 +74,7 @@
 
 .sync-section__badge {
   display: inline-block;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   border: var(--rule-thin);
   border-radius: var(--radius);
   font-size: var(--t1);
@@ -117,7 +113,7 @@
 .sync-section__field {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: var(--s0);
   margin-bottom: var(--s2);
   color: var(--ink);
   font-size: var(--t1);
@@ -135,6 +131,7 @@
   font-family: var(--font-body);
   font-size: var(--t2);
   font-variant-numeric: tabular-nums;
+  letter-spacing: normal;
   text-transform: none;
 }
 
@@ -158,7 +155,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
+  transition: box-shadow var(--motion) ease-in-out;
 }
 
 .sync-section__button:hover:not(:disabled) {
@@ -191,9 +188,7 @@
 .sync-section__run-title {
   margin: 0 0 var(--s1);
   color: var(--ink);
-  font-family: var(--font-display);
   font-size: var(--t4);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -251,70 +246,23 @@
 .sync-section__history-title {
   margin: 0;
   color: var(--ink);
-  font-family: var(--font-display);
   font-size: var(--t4);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
 }
 
 .sync-section__table-wrapper {
-  width: 100%;
-  overflow-x: auto;
-  background-color: var(--paper);
-  border: var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hard-sm);
+  min-width: 0;
 }
 
 .sync-section__table {
-  width: 100%;
   min-width: 920px;
-  border-collapse: collapse;
-  font-family: var(--font-body);
-  font-size: var(--t2);
-  font-variant-numeric: tabular-nums;
-  text-align: left;
-}
-
-.sync-section__table thead {
-  background-color: var(--ink);
-}
-
-.sync-section__table th {
-  padding: var(--s2) var(--s3);
-  color: var(--paper);
-  font-size: var(--t1);
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.sync-section__table td {
-  padding: var(--s2) var(--s3);
-  border-bottom: 1px solid var(--paper-edge);
-  color: var(--ink);
-  text-align: left;
-  vertical-align: middle;
-}
-
-.sync-section__table tbody tr:nth-child(even) {
-  background-color: var(--paper-deep);
-}
-
-.sync-section__table tbody tr:hover {
-  background-color: color-mix(in srgb, var(--press) 12%, var(--paper));
-}
-
-.sync-section__table tbody tr:last-child td {
-  border-bottom: none;
 }
 
 .sync-section__status {
   display: inline-block;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   background-color: var(--paper);
   border: var(--rule-thin);
   border-left: 6px solid var(--ink);
@@ -340,7 +288,9 @@
 }
 
 .sync-section__status--partial {
-  border-left-color: var(--gold);
+  background-color: var(--gold);
+  border-left-color: var(--ink);
+  color: var(--ink);
 }
 
 .sync-section__status--skipped {

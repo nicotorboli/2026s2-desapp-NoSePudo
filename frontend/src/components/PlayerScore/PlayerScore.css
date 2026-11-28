@@ -8,14 +8,12 @@
 }
 
 .player-score__title {
-  font-family: var(--font-display);
   font-size: var(--t5);
-  font-weight: 400;
   text-transform: uppercase;
   color: var(--ink);
   margin: 0 0 var(--s2);
   padding-bottom: var(--s1);
-  border-bottom: 2px solid var(--ink);
+  border-bottom: var(--rule);
 }
 
 .player-score__empty {
@@ -47,7 +45,7 @@
 .player-score__item {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--hair);
 }
 
 .player-score__label {
@@ -67,36 +65,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.player-score__history-wrap {
-  overflow-x: auto;
-}
-
 .player-score__history {
-  width: 100%;
   min-width: 520px;
-  border-collapse: collapse;
-  text-align: left;
-  margin-top: var(--s2);
-}
-
-.player-score__history th,
-.player-score__history td {
-  padding: var(--s1) var(--s2);
-  font-size: var(--t2);
-  color: var(--ink);
-  border-bottom: 1px solid var(--paper-edge);
-  font-variant-numeric: tabular-nums;
-}
-
-.player-score__history th {
-  font-size: var(--t1);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--ink-muted);
-  border-bottom: var(--rule-thin);
-}
-
-.player-score__history tbody tr:nth-child(even) {
-  background-color: var(--paper-deep);
 }

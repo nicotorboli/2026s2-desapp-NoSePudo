@@ -1,16 +1,5 @@
 .portfolio-page {
-  max-width: var(--page);
-  width: calc(100% - var(--s3) * 2);
-  margin: var(--s3) auto;
-  padding: var(--s3) var(--s2);
-  background-color: var(--paper);
-  background-image: var(--halftone);
-  background-size: var(--halftone-tile) var(--halftone-tile);
-  border: var(--rule);
-  border-radius: var(--radius);
-  box-shadow: 6px 6px 0 color-mix(in srgb, var(--press) 40%, var(--ink));
-  color: var(--ink);
-  flex: 1;
+  min-width: 0;
 }
 
 .portfolio-page__header {
@@ -19,9 +8,7 @@
 
 .portfolio-page__title {
   margin: 0;
-  font-family: var(--font-display);
   font-size: var(--t7);
-  font-weight: 400;
   line-height: 0.98;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -122,10 +109,10 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: background-color 0.15s ease-in-out, color 0.15s ease-in-out;
+  transition: background-color var(--motion) ease-in-out, color var(--motion) ease-in-out;
 }
 
-.portfolio-page__tab:hover {
+.portfolio-page__tab:hover:not(.portfolio-page__tab--active) {
   background-color: var(--paper);
   color: var(--ink);
 }
@@ -156,22 +143,6 @@
   justify-content: center;
   padding: var(--s5) var(--s4);
   color: var(--ink-muted);
-}
-
-.portfolio-page__spinner {
-  width: calc(var(--s3) * 2);
-  height: calc(var(--s3) * 2);
-  border: 4px solid var(--paper-edge);
-  border-top-color: var(--press);
-  border-radius: 50%;
-  animation: portfolio-page-spin 0.8s linear infinite;
-  margin-bottom: var(--s2);
-}
-
-@keyframes portfolio-page-spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .portfolio-page__table-wrapper {
@@ -231,7 +202,7 @@
 
 .portfolio-table__badge {
   display: inline-block;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   border: var(--rule-thin);
   border-radius: var(--radius);
   font-size: var(--t1);
@@ -253,7 +224,7 @@
 
 .portfolio-table__badge--positive {
   display: inline-block;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   background-color: var(--paper);
   border: var(--rule-thin);
   color: var(--green-ink);
@@ -263,7 +234,7 @@
 
 .portfolio-table__badge--negative {
   display: inline-block;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   background-color: var(--paper);
   border: var(--rule-thin);
   color: var(--press-ink);
@@ -286,7 +257,7 @@
   text-transform: uppercase;
   white-space: nowrap;
   cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
+  transition: box-shadow var(--motion) ease-in-out;
 }
 
 .portfolio-table__action-btn:hover {
@@ -314,9 +285,7 @@
 .portfolio-page__empty .portfolio-page__empty-title {
   margin: 0 0 var(--s1);
   color: var(--ink);
-  font-family: var(--font-display);
   font-size: var(--t5);
-  font-weight: 400;
   line-height: 1;
   text-transform: uppercase;
 }
@@ -348,6 +317,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--s2);
+  margin-top: var(--s3);
   padding: var(--s2) var(--s3);
   background-color: var(--paper-deep);
   border-top: var(--rule);
@@ -365,7 +335,7 @@
 .portfolio-page__page-btn {
   padding: var(--s1) var(--s2);
   background-color: var(--press);
-  border: 2px solid var(--ink);
+  border: var(--rule);
   border-radius: var(--radius);
   box-shadow: var(--shadow-hard-sm);
   color: var(--ink);
@@ -375,7 +345,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
+  transition: box-shadow var(--motion) ease-in-out;
 }
 
 .portfolio-page__page-btn:hover:not(:disabled) {

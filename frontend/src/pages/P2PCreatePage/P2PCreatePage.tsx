@@ -60,7 +60,7 @@ export const P2PCreatePage: React.FC<P2PCreatePageProps> = ({
 
   if (!isAuthenticated) {
     return (
-      <div className="p2p-create">
+      <div className="page-sheet p2p-create">
         <div className="p2p-create__card">
           <h2 className="p2p-create__title">Transacción P2P de Tokens</h2>
           <p className="p2p-create__description">
@@ -138,7 +138,7 @@ export const P2PCreatePage: React.FC<P2PCreatePageProps> = ({
   };
 
   return (
-    <div className="p2p-create">
+    <div className="page-sheet p2p-create">
       <div className="p2p-create__header">
         <button className="p2p-create__back-btn" onClick={onBack}>
           &larr; Volver
@@ -209,8 +209,8 @@ export const P2PCreatePage: React.FC<P2PCreatePageProps> = ({
               Cargando tus posiciones...
             </div>
           ) : !isLoading && !error && positions.length === 0 ? (
-            <div className="p2p-create__empty">
-              <p>No tienes tokens disponibles en tu portfolio para vender en este momento.</p>
+            <div className="sheet-empty">
+              <p className="sheet-empty__desc">No tienes tokens disponibles en tu portfolio para vender en este momento.</p>
               <button
                 type="button"
                 className="p2p-create__btn p2p-create__btn--secondary"

@@ -21,9 +21,7 @@
 
 .player-trade__title {
   margin: 0 0 var(--s2);
-  font-family: var(--font-display);
   font-size: var(--t5);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -118,22 +116,7 @@
 }
 
 .player-trade__unauth-btn {
-  padding: var(--s1) var(--s2);
-  background-color: var(--press);
-  border: 2px solid var(--ink);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hard-sm);
-  font-family: var(--font-body);
-  font-size: var(--t2);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--ink);
-  cursor: pointer;
-}
-
-.player-trade__unauth-btn:hover {
-  box-shadow: var(--shadow-hard);
 }
 
 .player-trade__unauth-btn--register {
@@ -375,48 +358,17 @@
   display: block;
   width: 100%;
   padding: var(--s2) var(--s3);
-  border: var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hard-sm);
-  font-family: var(--font-body);
   font-size: var(--t3);
   font-weight: 700;
-  text-transform: uppercase;
   letter-spacing: 0.08em;
-  color: var(--ink);
-  cursor: pointer;
 }
 
 .player-trade__submit-btn--buy {
   background-color: var(--green);
 }
 
-.player-trade__submit-btn--buy:hover:not(:disabled) {
-  box-shadow: var(--shadow-hard);
-}
-
-.player-trade__submit-btn--buy:active:not(:disabled) {
-  box-shadow: none;
-}
-
 .player-trade__submit-btn--sell {
   background-color: var(--press);
-}
-
-.player-trade__submit-btn--sell:hover:not(:disabled) {
-  box-shadow: var(--shadow-hard);
-}
-
-.player-trade__submit-btn--sell:active:not(:disabled) {
-  box-shadow: none;
-}
-
-.player-trade__submit-btn:disabled {
-  background-color: var(--paper-deep);
-  border: var(--rule-thin);
-  box-shadow: none;
-  color: var(--ink-muted);
-  cursor: not-allowed;
 }
 
 .player-trade__book-section {
@@ -456,7 +408,7 @@
 
 .player-trade__book-badge {
   display: inline-block;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   background-color: var(--press);
   border: var(--rule-thin);
   border-radius: var(--radius);

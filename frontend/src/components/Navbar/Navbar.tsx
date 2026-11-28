@@ -94,7 +94,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </>
           ) : (
             onOpenAuth && (
-              <button type="button" className="navbar__auth-button" onClick={onOpenAuth}>
+              <button type="button" className="navbar__auth-button stamp-button" onClick={onOpenAuth}>
                 Iniciar Sesión
               </button>
             )

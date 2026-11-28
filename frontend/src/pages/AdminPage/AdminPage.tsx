@@ -15,7 +15,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenAuth }) => {
 
   if (!isAuthenticated) {
     return (
-      <main className="admin-page admin-page--denied">
+      <main className="page-sheet admin-page admin-page--denied">
         <div className="admin-page__denied-card">
           <h1 className="admin-page__title">Acceso restringido</h1>
           <p className="admin-page__subtitle">
@@ -33,7 +33,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenAuth }) => {
 
   if (!isSuperuser) {
     return (
-      <main className="admin-page admin-page--denied">
+      <main className="page-sheet admin-page admin-page--denied">
         <div className="admin-page__denied-card">
           <h1 className="admin-page__title">Acceso restringido</h1>
           <p className="admin-page__subtitle">
@@ -52,7 +52,7 @@ export const AdminPage: React.FC<AdminPageProps> = ({ onOpenAuth }) => {
   }
 
   return (
-    <main className="admin-page">
+    <main className="page-sheet admin-page">
       <header className="admin-page__header">
         <div>
           <h1 className="admin-page__title">Administración</h1>

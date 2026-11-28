@@ -7,14 +7,9 @@
 
 .p2p-session__card {
   min-width: 0;
-  padding: var(--s3);
-  background-color: var(--paper);
-  background-image: var(--halftone);
-  background-size: var(--halftone-tile) var(--halftone-tile);
-  border: var(--rule);
-  border-radius: var(--radius);
-  box-shadow: var(--shadow-hard);
-  color: var(--ink);
+  width: 100%;
+  max-width: none;
+  margin: 0;
 }
 
 .p2p-session__card--center {
@@ -66,9 +61,7 @@
 
 .p2p-session__title {
   margin: var(--s1) 0 0;
-  font-family: var(--font-display);
   font-size: var(--t5);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -87,7 +80,7 @@
 .p2p-session__badge {
   display: inline-block;
   max-width: 100%;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   border: var(--rule-thin);
   border-radius: var(--radius);
   font-size: var(--t1);
@@ -162,7 +155,7 @@
 
 .p2p-session__participants {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
   align-items: center;
   gap: var(--s2);
   min-width: 0;
@@ -307,7 +300,7 @@
   max-width: 100%;
   padding: var(--s1) var(--s3);
   background-color: var(--paper);
-  border: 2px solid var(--ink);
+  border: var(--rule);
   border-radius: var(--radius);
   box-shadow: var(--shadow-hard-sm);
   font-family: var(--font-body);
@@ -317,7 +310,7 @@
   text-transform: uppercase;
   color: var(--ink);
   cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
+  transition: box-shadow var(--motion) ease-in-out;
   overflow-wrap: anywhere;
 }
 
@@ -369,6 +362,10 @@
 }
 
 @media (min-width: 768px) {
+  .p2p-session__participants {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  }
+
   .p2p-session__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

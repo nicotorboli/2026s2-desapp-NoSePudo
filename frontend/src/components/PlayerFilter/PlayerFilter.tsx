@@ -87,7 +87,7 @@ export const PlayerFilter: React.FC<PlayerFilterProps> = ({ filters, onChange, o
       <div className="player-filter__actions">
         <button
           type="button"
-          className="player-filter__button player-filter__button--reset"
+          className="player-filter__button player-filter__button--reset stamp-button"
           onClick={onReset}
         >
           Limpiar filtros

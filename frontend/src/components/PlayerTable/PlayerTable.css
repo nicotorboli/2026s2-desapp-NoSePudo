@@ -1,36 +1,26 @@
 .player-table-container {
-  width: 100%;
-  overflow-x: auto;
-  background: transparent;
-  border: var(--rule);
-  border-radius: 0;
-  box-shadow: var(--shadow-hard-sm);
+  min-width: 0;
 }
 
 .player-table {
-  width: 100%;
   min-width: 780px;
-  border-collapse: collapse;
-  text-align: left;
 }
 
-.player-table__head {
-  background-color: var(--ink);
+.player-table__row {
+  transition: background-color var(--motion) ease-in-out;
+}
+
+.player-table__row--interactive {
+  cursor: pointer;
+}
+
+.player-table__row:focus-visible {
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 3px var(--press);
 }
 
 .player-table__cell {
-  padding: var(--s2) var(--s3);
-  font-size: var(--t3);
-  color: var(--ink);
-}
-
-.player-table__cell--header {
-  font-size: var(--t1);
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--paper);
-  white-space: nowrap;
+  min-width: 0;
 }
 
 .player-table__sort {
@@ -49,7 +39,7 @@
 }
 
 .player-table__cell--name {
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink);
 }
 
@@ -61,7 +51,7 @@
 
 .player-table__credits {
   display: inline-block;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   background-color: var(--paper);
   border: var(--rule-thin);
   color: var(--green-ink);
@@ -69,28 +59,11 @@
   font-weight: 700;
 }
 
-.player-table__row {
-  border-bottom: var(--rule-thin);
-  transition: background-color 0.15s ease-in-out;
-}
-
-.player-table__row--interactive {
-  cursor: pointer;
-}
-
-.player-table__body .player-table__row:nth-child(even) {
-  background-color: var(--paper-deep);
-}
-
-.player-table__body .player-table__row--interactive:hover {
-  background-color: color-mix(in srgb, var(--press) 12%, var(--paper));
-}
-
 .player-table__position {
   display: inline-block;
-  padding: 2px var(--s1);
+  padding: var(--hair) var(--s1);
   border: var(--rule-thin);
-  border-radius: 0;
+  border-radius: var(--radius);
   background-color: var(--paper-deep);
   color: var(--ink);
   font-size: var(--t1);

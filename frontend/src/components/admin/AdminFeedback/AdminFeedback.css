@@ -15,15 +15,21 @@
 }
 
 .admin-status--success {
-  border-left-color: var(--green);
+  background-color: var(--green);
+  border-left-color: var(--ink);
+  color: var(--ink);
 }
 
 .admin-status--error {
-  border-left-color: var(--press);
+  background-color: var(--press);
+  border-left-color: var(--ink);
+  color: var(--ink);
 }
 
 .admin-status--info {
-  border-left-color: var(--teal);
+  background-color: var(--teal);
+  border-left-color: var(--ink);
+  color: var(--ink);
 }
 
 .admin-dialog {
@@ -55,9 +61,7 @@
 
 .admin-dialog__title {
   margin: 0 0 var(--s2);
-  font-family: var(--font-display);
   font-size: var(--t5);
-  font-weight: 400;
   line-height: 1;
   letter-spacing: 0.01em;
   text-transform: uppercase;
@@ -89,7 +93,7 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   cursor: pointer;
-  transition: box-shadow 0.15s ease-in-out;
+  transition: box-shadow var(--motion) ease-in-out;
 }
 
 .admin-dialog__button--cancel {

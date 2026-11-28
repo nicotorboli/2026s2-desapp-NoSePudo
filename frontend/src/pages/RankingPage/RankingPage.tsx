@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { getPlayersRanking, PlayerRankingItemDTO, RankingSort } from '../../api/players';
 import { ScoreBar } from '../../components/ScoreBar/ScoreBar';
 import { Pagination } from '../../components/Pagination/Pagination';
+import '../../components/PlayerTable/PlayerTable.css';
 import { translatePosition } from '../../utils/translations';
 import './RankingPage.css';
 
@@ -61,7 +62,7 @@ export const RankingPage: React.FC<RankingPageProps> = ({ onSelectPlayer }) => {
   };
 
   return (
-    <main className="ranking-page">
+    <main className="page-sheet ranking-page">
       <header className="ranking-page__header">
         <h1 className="ranking-page__title">Ranking de jugadores</h1>
         <p className="ranking-page__subtitle">Los jugadores más performantes según su score.</p>
@@ -69,7 +70,7 @@ export const RankingPage: React.FC<RankingPageProps> = ({ onSelectPlayer }) => {
 
       {isLoading && (
         <div className="ranking-page__loading" role="status">
-          <span className="ranking-page__spinner" />
+          <span className="spinner" aria-hidden="true" />
           <p>Cargando ranking...</p>
         </div>
       )}
@@ -81,23 +82,27 @@ export const RankingPage: React.FC<RankingPageProps> = ({ onSelectPlayer }) => {
       )}
 
       {!isLoading && !error && visible.length === 0 && (
-        <div className="ranking-page__empty">
-          <p>No hay jugadores con score disponible.</p>
+        <div className="sheet-empty">
+          <p className="sheet-empty__desc">No hay jugadores con score disponible.</p>
         </div>
       )}
 
       {!isLoading && !error && visible.length > 0 && (
         <>
-          <div className="ranking-page__table-container">
-            <table className="ranking-page__table">
+          <div className="ledger-wrap">
+            <table className="player-table ledger">
               <thead>
-                <tr>
-                  <th className="ranking-page__cell ranking-page__cell--header">Puesto</th>
-                  <th className="ranking-page__cell ranking-page__cell--header">Jugador</th>
-                  <th className="ranking-page__cell ranking-page__cell--header">Club / Liga</th>
-                  <th className="ranking-page__cell ranking-page__cell--header">Posición</th>
-                  <th className="ranking-page__cell ranking-page__cell--header">
-                    <button type="button" className="ranking-page__sort" onClick={toggleSort}>
+                <tr className="player-table__row">
+                  <th className="player-table__cell">Puesto</th>
+                  <th className="player-table__cell">Jugador</th>
+                  <th className="player-table__cell">Club / Liga</th>
+                  <th className="player-table__cell">Posición</th>
+                  <th className="player-table__cell">
+                    <button
+                      type="button"
+                      className="stamp-button ranking-page__sort"
+                      onClick={toggleSort}
+                    >
                       Score {sort === 'score_desc' ? '↓' : '↑'}
                     </button>
                   </th>
@@ -107,7 +112,7 @@ export const RankingPage: React.FC<RankingPageProps> = ({ onSelectPlayer }) => {
                 {visible.map((player, index) => (
                   <tr
                     key={player.id}
-                    className="ranking-page__row"
+                    className="player-table__row player-table__row--interactive ranking-page__row"
                     onClick={() => onSelectPlayer(player.id)}
                     tabIndex={0}
                     role="button"
@@ -118,21 +123,21 @@ export const RankingPage: React.FC<RankingPageProps> = ({ onSelectPlayer }) => {
                     }}
                     aria-label={`Ver perfil de ${player.name}`}
                   >
-                    <td className="ranking-page__cell ranking-page__cell--rank">
+                    <td className="player-table__cell ranking-page__cell--rank">
                       #{(page - 1) * PAGE_SIZE + index + 1}
                     </td>
-                    <td className="ranking-page__cell ranking-page__cell--name">{player.name}</td>
-                    <td className="ranking-page__cell">
+                    <td className="player-table__cell player-table__cell--name">{player.name}</td>
+                    <td className="player-table__cell">
                       {player.club} · {player.league}
                     </td>
-                    <td className="ranking-page__cell">
+                    <td className="player-table__cell">
                       <span
-                        className={`ranking-page__position ranking-page__position--${player.position.toLowerCase()}`}
+                        className={`player-table__position player-table__position--${player.position.toLowerCase()}`}
                       >
                         {translatePosition(player.position)}
                       </span>
                     </td>
-                    <td className="ranking-page__cell">
+                    <td className="player-table__cell">
                       <ScoreBar score={player.score} />
                     </td>
                   </tr>

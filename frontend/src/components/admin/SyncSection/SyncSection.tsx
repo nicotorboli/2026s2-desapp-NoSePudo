@@ -345,8 +345,8 @@ export const SyncSection: React.FC = () => {
         ) : runs.length === 0 ? (
           <p className="sync-section__meta">Sin ejecuciones registradas.</p>
         ) : (
-          <div className="sync-section__table-wrapper">
-            <table className="sync-section__table">
+          <div className="sync-section__table-wrapper ledger-wrap">
+            <table className="sync-section__table ledger ledger--compact ledger--paper-head">
               <thead>
                 <tr>
                   <th scope="col">Tipo</th>

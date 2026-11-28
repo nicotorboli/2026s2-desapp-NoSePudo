@@ -80,7 +80,7 @@ export const P2PSessionPage: React.FC<P2PSessionPageProps> = ({
   if (!isAuthenticated) {
     return (
       <div className="p2p-session">
-        <div className="p2p-session__card p2p-session__card--center">
+        <div className="page-sheet p2p-session__card p2p-session__card--center">
           <h2 className="p2p-session__title">Oferta Directa P2P</h2>
           <p className="p2p-session__text">
             Debes iniciar sesión con tu cuenta para ver los detalles de esta oferta personalizada y operar.
@@ -101,7 +101,7 @@ export const P2PSessionPage: React.FC<P2PSessionPageProps> = ({
   if (isLoading) {
     return (
       <div className="p2p-session">
-        <div className="p2p-session__card p2p-session__card--center">
+        <div className="page-sheet p2p-session__card p2p-session__card--center">
           <p className="p2p-session__text">Cargando detalles de la oferta...</p>
         </div>
       </div>
@@ -111,7 +111,7 @@ export const P2PSessionPage: React.FC<P2PSessionPageProps> = ({
   if (errorMessage && !session) {
     return (
       <div className="p2p-session">
-        <div className="p2p-session__card p2p-session__card--center">
+        <div className="page-sheet p2p-session__card p2p-session__card--center">
           <div className="p2p-session__badge p2p-session__badge--error">Error</div>
           <h2 className="p2p-session__title">No se pudo cargar la oferta</h2>
           <p className="p2p-session__text">{errorMessage}</p>
@@ -180,7 +180,7 @@ export const P2PSessionPage: React.FC<P2PSessionPageProps> = ({
   if (tradeResult) {
     return (
       <div className="p2p-session">
-        <div className="p2p-session__card p2p-session__card--success">
+        <div className="page-sheet p2p-session__card p2p-session__card--success">
           <div className="p2p-session__badge p2p-session__badge--success">¡Transacción Completada!</div>
           <h2 className="p2p-session__title">Compra Exitosa</h2>
           <p className="p2p-session__text">
@@ -223,7 +223,7 @@ export const P2PSessionPage: React.FC<P2PSessionPageProps> = ({
   if (isExpired) {
     return (
       <div className="p2p-session">
-        <div className="p2p-session__card p2p-session__card--expired">
+        <div className="page-sheet p2p-session__card p2p-session__card--expired">
           <div className="p2p-session__badge p2p-session__badge--warning">Tiempo Agotado</div>
           <h2 className="p2p-session__title">Oferta Vencida</h2>
           <p className="p2p-session__text">
@@ -244,7 +244,7 @@ export const P2PSessionPage: React.FC<P2PSessionPageProps> = ({
     const isBuyer = session.buyer?.id === user?.id;
     return (
       <div className="p2p-session">
-        <div className="p2p-session__card p2p-session__card--completed">
+        <div className="page-sheet p2p-session__card p2p-session__card--completed">
           <div className="p2p-session__badge p2p-session__badge--info">Finalizada</div>
           <h2 className="p2p-session__title">
             {isBuyer ? 'Compra Completada' : isSeller ? 'Oferta Completada' : 'Oferta Ya Aceptada'}
@@ -269,7 +269,7 @@ export const P2PSessionPage: React.FC<P2PSessionPageProps> = ({
   if (session.status === 'CANCELLED') {
     return (
       <div className="p2p-session">
-        <div className="p2p-session__card p2p-session__card--cancelled">
+        <div className="page-sheet p2p-session__card p2p-session__card--cancelled">
           <div className="p2p-session__badge p2p-session__badge--error">Cancelada</div>
           <h2 className="p2p-session__title">Oferta Cancelada</h2>
           <p className="p2p-session__text">
@@ -287,7 +287,7 @@ export const P2PSessionPage: React.FC<P2PSessionPageProps> = ({
 
   return (
     <div className="p2p-session">
-      <div className="p2p-session__card">
+      <div className="page-sheet p2p-session__card">
         <div className="p2p-session__header">
           <div>
             <span className="p2p-session__badge p2p-session__badge--live">Oferta P2P Activa</span>
