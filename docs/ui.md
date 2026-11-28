@@ -72,10 +72,10 @@ Verified exceptions where the block name differs from the folder:
 | --- | --- | --- |
 | `PlayerStatistics/` | `player-stats` | `frontend/src/components/PlayerStatistics/PlayerStatistics.tsx:27` |
 | `PlayerTable/` | `player-table-container`, `player-table` | `frontend/src/components/PlayerTable/PlayerTable.tsx:28`, `:29` |
-| `P2PCreatePage/` | `p2p-create` | `frontend/src/pages/P2PCreatePage/P2PCreatePage.tsx:124` |
+| `P2PCreatePage/` | `p2p-create` | `frontend/src/pages/P2PCreatePage/P2PCreatePage.tsx:141` |
 | `P2PSessionPage/` | `p2p-session` | `frontend/src/pages/P2PSessionPage/P2PSessionPage.tsx:288` |
 | `AdminFeedback/` | `admin-status`, `admin-dialog` | `frontend/src/components/admin/AdminFeedback/AdminFeedback.tsx:13`, `:46` |
-| `PortfolioPage/` | `portfolio-page`, `portfolio-card`, `portfolio-table` | `frontend/src/pages/PortfolioPage/PortfolioPage.tsx:100`, `:115`, `:186` |
+| `PortfolioPage/` | `portfolio-page`, `portfolio-card`, `portfolio-table` | `frontend/src/pages/PortfolioPage/PortfolioPage.tsx:101`, `:116`, `:210` |
 
 The app shell block `.app-container` lives in `frontend/src/index.css:43`, outside any folder.
 `AdminFeedback` is the only folder that exports two components (`StatusMessage`,
@@ -138,7 +138,7 @@ not supported, and a reload returns to the catalog except for the P2P session op
 
 The one URL input is the P2P token. On mount, `App.tsx:22-29` reads `?token=` from
 `window.location.search` and switches to `p2p-session`. `P2PCreatePage` builds that link as
-`${origin}/?token=${token}` at `frontend/src/pages/P2PCreatePage/P2PCreatePage.tsx:110-113`.
+`${origin}/?token=${token}` at `frontend/src/pages/P2PCreatePage/P2PCreatePage.tsx:120-121`.
 The parameter is read only on initial load; nothing removes it from the address bar after the
 session ends.
 
@@ -149,7 +149,7 @@ There are six media queries under `frontend/src`, all at the same breakpoint:
 ```bash
 grep -rn "@media" frontend/src
 # frontend/src/components/PlayerFilter/PlayerFilter.css:80
-# frontend/src/components/PlayerTrade/PlayerTrade.css:555
+# frontend/src/components/PlayerTrade/PlayerTrade.css:562
 # frontend/src/components/Pagination/Pagination.css:51
 # frontend/src/pages/P2PSessionPage/P2PSessionPage.css:371
 # frontend/src/pages/PlayerDetailPage/PlayerDetailPage.css:121
@@ -168,7 +168,7 @@ at `:171`. The header height is therefore the taller of the two, with no empty b
 flexible tracks plus the auto-width reset stamp at `PlayerFilter.css:82`; the groups and the controls
 carry `min-width: 0` and the controls `width: 100%` (`:18`, `:39-40`) so the row shrinks instead of
 overflowing. `Pagination.css:51` puts the footer on one `auto 1fr auto` row and restores the info
-line order at `Pagination.css:59`. `PlayerTrade.css:555` splits the order book from one stacked
+line order at `Pagination.css:59`. `PlayerTrade.css:562` splits the order book from one stacked
 column into `repeat(2, minmax(0, 1fr))`; below 768px the two buy/sell columns stay stacked.
 `P2PSessionPage.css:371` does the same for the session receipt grid.
 
@@ -178,7 +178,7 @@ The catalog table has no media query: it keeps its horizontal overflow wrapper a
 Everything else adapts without breakpoints: `repeat(auto-fit, minmax(...))` grids in
 `PlayerCard.css:74`, `PlayerStatistics.css:72`, `PortfolioPage.css:42`,
 `StrategySection.css:132`, `SyncSection.css:43`; horizontal table scrolling in
-`PlayerTable.css:3`, `RankingPage.css:100`, `PortfolioPage.css:154`, `SyncSection.css:264`,
+`PlayerTable.css:3`, `RankingPage.css:100`, `PortfolioPage.css:179`, `SyncSection.css:264`,
 `CoefficientSection.css:37`; and `min-width: 320px` on `body` (`frontend/src/index.css:27`).
 Every previously fixed two-column grid now stacks in its base rule and splits at 768px, and the
 remaining wide tables scroll inside their wrappers.
@@ -193,8 +193,8 @@ means the surface has no such state.
 | `PlayerListPage` | `PlayerListPage.tsx:111` | `:131` | `:118` (retry) | — | — | table `:147` |
 | `PlayerDetailPage` | `PlayerDetailPage.tsx:121` | delegated to children | `:128` | via `PlayerTrade.tsx:75` | via `PlayerTrade.tsx:252` | grid `:142` |
 | `RankingPage` | `RankingPage.tsx:70` | `:83` | `:77` (no retry) | — | — | table `:89` |
-| `PortfolioPage` | flag only, `PortfolioPage.tsx:23`, `:41` | `:174`, `:252`, `:321` | `:108` | `:74` | — | `:61` |
-| `P2PCreatePage` | button label only, `P2PCreatePage.tsx:267` | `:186` | `:132` | `:52` | — | `:134` |
+| `PortfolioPage` | first load `PortfolioPage.tsx:188` | `:198`, `:276`, `:346` | `:109` | `:74` | — | `:61` |
+| `P2PCreatePage` | `P2PCreatePage.tsx:207` | `:211` | `:150` | `:61` | — | `:156` |
 | `P2PSessionPage` | `P2PSessionPage.tsx:102` | — | `:112`, `:303` | `:81` | `:130`, `:226` | `:182` |
 | `AdminPage` | delegated to sections | delegated | delegated | `:16`, `:34` | — | delegated |
 | `PlayerTrade` | book `PlayerTrade.tsx:492` | book `:500`, `:527` | `:326` | `:75` | `:252` | `:230`, `:243` |
@@ -205,15 +205,17 @@ means the surface has no such state.
 | `SyncSection` | `SyncSection.tsx:212`, `:343` | `:214`, `:345` | `:210`, `:341` | — | — | `:209` |
 | `StrategySection` | `StrategySection.tsx:110` | `:112` | `:108` | — | — | `:107` |
 | `CoefficientSection` | per row `CoefficientSection.tsx:148` | — | `:127` | — | — | `:126` |
-| `AuthModal` | submit disabled `AuthModal.tsx:221` | — | `:148` | — | — | closes `:82` |
+| `AuthModal` | submit disabled `AuthModal.tsx:291` | — | `:220` | — | — | closes `:152` |
 
 Facts behind the table:
 
 - Loading. Most pages use a `role="status"` block with a spinner
   (`PlayerListPage.tsx:112`) or a plain text line (`P2PSessionPage.tsx:106`).
-  `PortfolioPage` and `P2PCreatePage` keep an `isLoading` flag but render no loading UI: the
-  portfolio shows zeroed cards until data arrives, and the P2P form only changes the submit
-  label to `Generando Enlace...` (`P2PCreatePage.tsx:269`).
+  `PortfolioPage` gates its tabs on the first load only (`PortfolioPage.tsx:188`), keeps the
+  tables visible when paginating or refreshing after a cancel, and renders `—` in the summary
+  cards until the first response arrives (`:119`). `P2PCreatePage` shows a text block while it
+  loads positions (`P2PCreatePage.tsx:207`), and its submit label becomes
+  `Generando Enlace...` (`:294`).
 - Empty. Catalog, ranking, all three portfolio tabs, and the P2P form each have a dedicated
   block. `PlayerDetailPage` has none; an empty score, statistics list, or quote is handled by
   the child component.
@@ -222,20 +224,19 @@ Facts behind the table:
   `feedback` object in `PortfolioPage.tsx:24` and `PlayerTrade.tsx:36`, and a `message` object in
   the admin sections (`SyncSection.tsx:64`).
 - Unauthorized. Two shapes: anonymous gate (`AdminPage.tsx:16`, `PortfolioPage.tsx:74`,
-  `P2PCreatePage.tsx:52`, `P2PSessionPage.tsx:81`, `PlayerTrade.tsx:75`) and privilege gate
+  `P2PCreatePage.tsx:61`, `P2PSessionPage.tsx:81`, `PlayerTrade.tsx:75`) and privilege gate
   (`AdminPage.tsx:34`, non-superuser). Catalog and ranking are public and have no gate.
 - Expired. `P2PSessionPage` maps HTTP 410 on load to a message (`:39-40`), derives `isExpired`
   from status plus countdown (`:130`), renders the expired card (`:226-244`), and maps 410 on
   accept (`:146-148`). `PlayerTrade` maps 401 to "Tu sesión ha expirado" and reopens auth
   (`PlayerTrade.tsx:252-257`). `AuthContext` drops a JWT whose `exp` has passed
   (`frontend/src/context/AuthContext.tsx:71-77`). No other surface has an expired state.
-- Success. P2P creation replaces the form with a success card (`P2PCreatePage.tsx:134-183`);
+- Success. P2P creation replaces the form with a success card (`P2PCreatePage.tsx:156-205`);
   P2P accept renders a trade receipt (`P2PSessionPage.tsx:182-223`); order placement and cancel
   show inline alerts (`PlayerTrade.tsx:230`, `PortfolioPage.tsx:61`); auth success closes the
-  modal (`AuthModal.tsx:82`); admin actions use `StatusMessage`.
+  modal (`AuthModal.tsx:152`); admin actions use `StatusMessage`.
 
-Known gaps, stated as facts: `PortfolioPage` has no loading view; `P2PCreatePage` loads
-positions with no spinner; `RankingPage` cannot retry; `PlayerDetailPage` silently degrades
+Known gaps, stated as facts: `RankingPage` cannot retry; `PlayerDetailPage` silently degrades
 failed statistics, score, and history requests to empty (`PlayerDetailPage.tsx:72-100`).
 Expired or unavailable is distinguished from a generic failure only in `PlayerTrade` (401) and
 `P2PSessionPage` (404, 410); every other surface collapses a rejected request into one message.
@@ -290,4 +291,4 @@ Related exceptions, not amounts: coefficients and weights use `toFixed` directly
 (`CoefficientSection.tsx:151`, `StrategySection.tsx:33`, `PlayerScore.tsx:29`), and five dates
 bypass `formatDateTime` with inline `toLocaleString`: `PlayerScore.tsx:50`,
 `PlayerStatistics.tsx:12`, `PlayerCard.tsx:29`, `P2PSessionPage.tsx:207` (no locale argument),
-and `PortfolioPage.tsx:342`. Prefer `formatDateTime` in new work.
+and `PortfolioPage.tsx:366`. Prefer `formatDateTime` in new work.

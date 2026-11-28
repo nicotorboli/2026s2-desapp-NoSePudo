@@ -115,6 +115,13 @@
   font-variant-numeric: tabular-nums;
 }
 
+.coefficient-section__input:disabled {
+  background-color: var(--paper-deep);
+  border-color: var(--ink-muted);
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
 .coefficient-section__button {
   padding: var(--s1) var(--s2);
   background-color: var(--press);

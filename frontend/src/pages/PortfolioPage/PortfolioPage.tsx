@@ -95,6 +95,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
   const totalValue = parseCredits(portfolio?.totalValue);
   const unrealizedResult = parseCredits(portfolio?.unrealizedResult);
   const positions = portfolio?.positions ?? [];
+  const isInitialLoading = isLoading && portfolio === null;
 
   return (
     <main className="portfolio-page">
@@ -114,32 +115,48 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
       <section className="portfolio-page__cards-grid" aria-label="Resumen de patrimonio">
         <div className="portfolio-card">
           <span className="portfolio-card__label">Saldo Disponible</span>
-          <span className="portfolio-card__value">{formatCredits(availableCash, 2)} Créditos</span>
+          <span className="portfolio-card__value">
+            {isInitialLoading ? '—' : `${formatCredits(availableCash, 2)} Créditos`}
+          </span>
           <span className="portfolio-card__desc">Listo para nuevas operaciones</span>
         </div>
 
         <div className="portfolio-card">
           <span className="portfolio-card__label">Saldo Reservado</span>
-          <span className="portfolio-card__value">{formatCredits(reservedCash, 2)} Créditos</span>
+          <span className="portfolio-card__value">
+            {isInitialLoading ? '—' : `${formatCredits(reservedCash, 2)} Créditos`}
+          </span>
           <span className="portfolio-card__desc">Comprometido en órdenes de compra</span>
         </div>
 
         <div className="portfolio-card">
           <span className="portfolio-card__label">Valuación de Tokens</span>
-          <span className="portfolio-card__value">{formatCredits(tokensValuation, 2)} Créditos</span>
-          <span className="portfolio-card__desc">{positions.length} jugador{positions.length === 1 ? '' : 'es'} en cartera</span>
+          <span className="portfolio-card__value">
+            {isInitialLoading ? '—' : `${formatCredits(tokensValuation, 2)} Créditos`}
+          </span>
+          <span className="portfolio-card__desc">
+            {isInitialLoading ? '—' : `${positions.length} jugador${positions.length === 1 ? '' : 'es'} en cartera`}
+          </span>
         </div>
 
         <div className="portfolio-card">
           <span className="portfolio-card__label">Patrimonio Total</span>
-          <span className="portfolio-card__value">{formatCredits(totalValue, 2)} Créditos</span>
+          <span className="portfolio-card__value">
+            {isInitialLoading ? '—' : `${formatCredits(totalValue, 2)} Créditos`}
+          </span>
           <span
             className={`portfolio-card__badge ${
               unrealizedResult >= 0 ? 'portfolio-card__badge--positive' : 'portfolio-card__badge--negative'
             }`}
           >
-            {unrealizedResult >= 0 ? '+' : ''}
-            {formatCredits(unrealizedResult, 2)} Créditos ({totalValue > 0 ? ((unrealizedResult / (totalValue - unrealizedResult || 1)) * 100).toFixed(1) : 0}%)
+            {isInitialLoading ? (
+              '—'
+            ) : (
+              <>
+                {unrealizedResult >= 0 ? '+' : ''}
+                {formatCredits(unrealizedResult, 2)} Créditos ({totalValue > 0 ? ((unrealizedResult / (totalValue - unrealizedResult || 1)) * 100).toFixed(1) : 0}%)
+              </>
+            )}
           </span>
         </div>
       </section>
@@ -168,7 +185,14 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
         </button>
       </nav>
 
-      {activeTab === 'positions' && (
+      {isInitialLoading && (
+        <div className="portfolio-page__loading" role="status">
+          <span className="portfolio-page__spinner" aria-hidden="true" />
+          <p>Cargando tu patrimonio...</p>
+        </div>
+      )}
+
+      {!isInitialLoading && activeTab === 'positions' && (
         <section className="portfolio-page__table-wrapper" aria-label="Tabla de posiciones">
           {positions.length === 0 ? (
             <div className="portfolio-page__empty">
@@ -246,7 +270,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
         </section>
       )}
 
-      {activeTab === 'orders' && (
+      {!isInitialLoading && activeTab === 'orders' && (
         <section className="portfolio-page__table-wrapper" aria-label="Tabla de órdenes abiertas">
           {openOrders.length === 0 ? (
             <div className="portfolio-page__empty">
@@ -316,7 +340,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
         </section>
       )}
 
-      {activeTab === 'transactions' && (
+      {!isInitialLoading && activeTab === 'transactions' && (
         <section className="portfolio-page__table-wrapper" aria-label="Historial de transacciones">
           {!transactionsPage || transactionsPage.items.length === 0 ? (
             <div className="portfolio-page__empty">

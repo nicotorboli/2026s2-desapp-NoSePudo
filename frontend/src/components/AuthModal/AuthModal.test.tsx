@@ -89,4 +89,55 @@ describe('AuthModal', () => {
       expect(onCloseMock).toHaveBeenCalled();
     });
   });
+
+  it('calls onClose when pressing Escape', () => {
+    const onCloseMock = vi.fn();
+    render(<AuthModal isOpen={true} onClose={onCloseMock} />);
+
+    fireEvent.keyDown(document, { key: 'Escape' });
+
+    expect(onCloseMock).toHaveBeenCalledOnce();
+  });
+
+  it('locks body scroll while open and restores it when closed', () => {
+    const { rerender } = render(<AuthModal isOpen={true} onClose={vi.fn()} />);
+    expect(document.body.style.overflow).toBe('hidden');
+
+    rerender(<AuthModal isOpen={false} onClose={vi.fn()} />);
+    expect(document.body.style.overflow).toBe('');
+  });
+
+  it('keeps the overlay out of the tab order', () => {
+    render(<AuthModal isOpen={true} onClose={vi.fn()} />);
+
+    const overlayBtn = screen.getByRole('button', { name: /cerrar modal desde el fondo/i });
+    expect(overlayBtn.tabIndex).toBe(-1);
+  });
+
+  it('wraps Tab and Shift+Tab focus inside the dialog', () => {
+    render(<AuthModal isOpen={true} onClose={vi.fn()} />);
+
+    const closeBtn = screen.getByRole('button', { name: 'Cerrar modal' });
+    const lastBtn = screen.getByRole('button', { name: 'Registrate acá' });
+
+    lastBtn.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(closeBtn);
+
+    closeBtn.focus();
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(lastBtn);
+  });
+
+  it('returns focus to the previously focused element when closed', () => {
+    const trigger = document.createElement('button');
+    document.body.appendChild(trigger);
+    trigger.focus();
+
+    const { rerender } = render(<AuthModal isOpen={true} onClose={vi.fn()} />);
+    rerender(<AuthModal isOpen={false} onClose={vi.fn()} />);
+
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
+  });
 });
