@@ -73,7 +73,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
 
   if (!isAuthenticated || !user) {
     return (
-      <main className="portfolio-page">
+      <main className="page-sheet portfolio-page">
         <div className="portfolio-page__empty">
           <h2 className="portfolio-page__empty-title">Acceso restringido</h2>
           <p>Debes iniciar sesión para consultar tu patrimonio y órdenes de mercado.</p>
@@ -95,9 +95,10 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
   const totalValue = parseCredits(portfolio?.totalValue);
   const unrealizedResult = parseCredits(portfolio?.unrealizedResult);
   const positions = portfolio?.positions ?? [];
+  const isInitialLoading = isLoading && portfolio === null;
 
   return (
-    <main className="portfolio-page">
+    <main className="page-sheet portfolio-page">
       <header className="portfolio-page__header">
         <h1 className="portfolio-page__title">Mi Patrimonio</h1>
         <p className="portfolio-page__subtitle">
@@ -114,32 +115,48 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
       <section className="portfolio-page__cards-grid" aria-label="Resumen de patrimonio">
         <div className="portfolio-card">
           <span className="portfolio-card__label">Saldo Disponible</span>
-          <span className="portfolio-card__value">{formatCredits(availableCash, 2)} Créditos</span>
+          <span className="portfolio-card__value">
+            {isInitialLoading ? '—' : `${formatCredits(availableCash, 2)} Créditos`}
+          </span>
           <span className="portfolio-card__desc">Listo para nuevas operaciones</span>
         </div>
 
         <div className="portfolio-card">
           <span className="portfolio-card__label">Saldo Reservado</span>
-          <span className="portfolio-card__value">{formatCredits(reservedCash, 2)} Créditos</span>
+          <span className="portfolio-card__value">
+            {isInitialLoading ? '—' : `${formatCredits(reservedCash, 2)} Créditos`}
+          </span>
           <span className="portfolio-card__desc">Comprometido en órdenes de compra</span>
         </div>
 
         <div className="portfolio-card">
           <span className="portfolio-card__label">Valuación de Tokens</span>
-          <span className="portfolio-card__value">{formatCredits(tokensValuation, 2)} Créditos</span>
-          <span className="portfolio-card__desc">{positions.length} jugador{positions.length === 1 ? '' : 'es'} en cartera</span>
+          <span className="portfolio-card__value">
+            {isInitialLoading ? '—' : `${formatCredits(tokensValuation, 2)} Créditos`}
+          </span>
+          <span className="portfolio-card__desc">
+            {isInitialLoading ? '—' : `${positions.length} jugador${positions.length === 1 ? '' : 'es'} en cartera`}
+          </span>
         </div>
 
         <div className="portfolio-card">
           <span className="portfolio-card__label">Patrimonio Total</span>
-          <span className="portfolio-card__value">{formatCredits(totalValue, 2)} Créditos</span>
+          <span className="portfolio-card__value">
+            {isInitialLoading ? '—' : `${formatCredits(totalValue, 2)} Créditos`}
+          </span>
           <span
             className={`portfolio-card__badge ${
               unrealizedResult >= 0 ? 'portfolio-card__badge--positive' : 'portfolio-card__badge--negative'
             }`}
           >
-            {unrealizedResult >= 0 ? '+' : ''}
-            {formatCredits(unrealizedResult, 2)} Créditos ({totalValue > 0 ? ((unrealizedResult / (totalValue - unrealizedResult || 1)) * 100).toFixed(1) : 0}%)
+            {isInitialLoading ? (
+              '—'
+            ) : (
+              <>
+                {unrealizedResult >= 0 ? '+' : ''}
+                {formatCredits(unrealizedResult, 2)} Créditos ({totalValue > 0 ? ((unrealizedResult / (totalValue - unrealizedResult || 1)) * 100).toFixed(1) : 0}%)
+              </>
+            )}
           </span>
         </div>
       </section>
@@ -168,22 +185,29 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
         </button>
       </nav>
 
-      {activeTab === 'positions' && (
-        <section className="portfolio-page__table-wrapper" aria-label="Tabla de posiciones">
-          {positions.length === 0 ? (
-            <div className="portfolio-page__empty">
-              <p className="portfolio-page__empty-title">Aún no poseés tokens de jugadores</p>
-              <p>Explorá el catálogo de jugadores y colocá tu primera orden de compra.</p>
-              <button
-                type="button"
-                className="portfolio-table__action-btn"
-                onClick={onBackToCatalog}
-              >
-                Ir al Catálogo
-              </button>
-            </div>
-          ) : (
-            <table className="portfolio-table">
+      {isInitialLoading && (
+        <div className="portfolio-page__loading" role="status">
+          <span className="spinner" aria-hidden="true" />
+          <p>Cargando tu patrimonio...</p>
+        </div>
+      )}
+
+      {!isInitialLoading && activeTab === 'positions' && (
+        positions.length === 0 ? (
+          <div className="sheet-empty">
+            <p className="sheet-empty__title">Aún no poseés tokens de jugadores</p>
+            <p className="sheet-empty__desc">Explorá el catálogo de jugadores y colocá tu primera orden de compra.</p>
+            <button
+              type="button"
+              className="portfolio-table__action-btn"
+              onClick={onBackToCatalog}
+            >
+              Ir al Catálogo
+            </button>
+          </div>
+        ) : (
+          <section className="portfolio-page__table-wrapper" aria-label="Tabla de posiciones">
+            <table className="portfolio-table portfolio-table--actions">
               <thead>
                 <tr>
                   <th>Jugador</th>
@@ -202,21 +226,21 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                   const unResult = parseCredits(pos.unrealizedResult);
                   return (
                     <tr key={pos.playerId}>
-                      <td><strong>{pos.playerName}</strong></td>
-                      <td>{pos.clubName}</td>
-                      <td>{pos.position}</td>
-                      <td>
+                      <td data-label="Jugador"><strong>{pos.playerName}</strong></td>
+                      <td data-label="Club">{pos.clubName}</td>
+                      <td data-label="Posición">{pos.position}</td>
+                      <td data-label="Cantidad">
                         <strong>{pos.quantity}</strong>
                         {pos.reservedQuantity && pos.reservedQuantity > 0 ? (
-                          <span style={{ display: 'block', fontSize: '0.8em', color: '#666' }}>
+                          <span className="portfolio-table__reserved">
                             ({pos.availableQuantity ?? (pos.quantity - pos.reservedQuantity)} disp. / {pos.reservedQuantity} en orden)
                           </span>
                         ) : null}
                       </td>
-                      <td>{formatCredits(pos.averagePrice, 4)} Créditos</td>
-                      <td>{formatCredits(pos.currentPrice, 4)} Créditos</td>
-                      <td><strong>{formatCredits(pos.currentValuation, 4)} Créditos</strong></td>
-                      <td>
+                      <td data-label="Precio Promedio">{formatCredits(pos.averagePrice, 4)} Créditos</td>
+                      <td data-label="Cotización">{formatCredits(pos.currentPrice, 4)} Créditos</td>
+                      <td data-label="Valuación"><strong>{formatCredits(pos.currentValuation, 4)} Créditos</strong></td>
+                      <td data-label="Rendimiento">
                         <span
                           className={
                             unResult >= 0
@@ -228,7 +252,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                           {formatCredits(unResult, 4)} Créditos
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Acción">
                         <button
                           type="button"
                           className="portfolio-table__action-btn"
@@ -242,19 +266,19 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                 })}
               </tbody>
             </table>
-          )}
-        </section>
+          </section>
+        )
       )}
 
-      {activeTab === 'orders' && (
-        <section className="portfolio-page__table-wrapper" aria-label="Tabla de órdenes abiertas">
-          {openOrders.length === 0 ? (
-            <div className="portfolio-page__empty">
-              <p className="portfolio-page__empty-title">No tenés órdenes abiertas activas</p>
-              <p>Todas tus órdenes han sido ejecutadas o canceladas.</p>
-            </div>
-          ) : (
-            <table className="portfolio-table">
+      {!isInitialLoading && activeTab === 'orders' && (
+        openOrders.length === 0 ? (
+          <div className="sheet-empty">
+            <p className="sheet-empty__title">No tenés órdenes abiertas activas</p>
+            <p className="sheet-empty__desc">Todas tus órdenes han sido ejecutadas o canceladas.</p>
+          </div>
+        ) : (
+          <section className="portfolio-page__table-wrapper" aria-label="Tabla de órdenes abiertas">
+            <table className="portfolio-table portfolio-table--actions">
               <thead>
                 <tr>
                   <th>ID</th>
@@ -272,8 +296,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
               <tbody>
                 {openOrders.map((ord) => (
                   <tr key={ord.id}>
-                    <td>#{ord.id}</td>
-                    <td>
+                    <td data-label="ID">#{ord.id}</td>
+                    <td data-label="Tipo">
                       <span
                         className={`portfolio-table__badge ${
                           ord.side === 'BUY'
@@ -284,7 +308,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                         {ord.side === 'BUY' ? 'COMPRA' : 'VENTA'}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="ID Jugador">
                       <button
                         type="button"
                         className="portfolio-table__action-btn"
@@ -293,13 +317,13 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                         Jugador #{ord.playerId}
                       </button>
                     </td>
-                    <td>{formatCredits(ord.price, 4)} Créditos</td>
-                    <td>{ord.quantity}</td>
-                    <td>{ord.executedQuantity}</td>
-                    <td><strong>{ord.remainingQuantity}</strong></td>
-                    <td>{ord.timeInForce}</td>
-                    <td>{translateOrderStatus(ord.status)}</td>
-                    <td>
+                    <td data-label="Precio Límite">{formatCredits(ord.price, 4)} Créditos</td>
+                    <td data-label="Total">{ord.quantity}</td>
+                    <td data-label="Ejecutados">{ord.executedQuantity}</td>
+                    <td data-label="Restantes"><strong>{ord.remainingQuantity}</strong></td>
+                    <td data-label="Vigencia">{ord.timeInForce}</td>
+                    <td data-label="Estado">{translateOrderStatus(ord.status)}</td>
+                    <td data-label="Acción">
                       <button
                         type="button"
                         className="portfolio-table__action-btn portfolio-table__action-btn--cancel"
@@ -312,19 +336,19 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                 ))}
               </tbody>
             </table>
-          )}
-        </section>
+          </section>
+        )
       )}
 
-      {activeTab === 'transactions' && (
-        <section className="portfolio-page__table-wrapper" aria-label="Historial de transacciones">
-          {!transactionsPage || transactionsPage.items.length === 0 ? (
-            <div className="portfolio-page__empty">
-              <p className="portfolio-page__empty-title">No hay transacciones registradas</p>
-              <p>Las compras y ventas ejecutadas aparecerán en esta tabla.</p>
-            </div>
-          ) : (
-            <>
+      {!isInitialLoading && activeTab === 'transactions' && (
+        !transactionsPage || transactionsPage.items.length === 0 ? (
+          <div className="sheet-empty">
+            <p className="sheet-empty__title">No hay transacciones registradas</p>
+            <p className="sheet-empty__desc">Las compras y ventas ejecutadas aparecerán en esta tabla.</p>
+          </div>
+        ) : (
+          <>
+            <section className="portfolio-page__table-wrapper" aria-label="Historial de transacciones">
               <table className="portfolio-table">
                 <thead>
                   <tr>
@@ -339,8 +363,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                 <tbody>
                   {transactionsPage.items.map((tx) => (
                     <tr key={tx.id}>
-                      <td>{new Date(tx.executedAt).toLocaleString()}</td>
-                      <td>
+                      <td data-label="Fecha y Hora">{new Date(tx.executedAt).toLocaleString()}</td>
+                      <td data-label="Operación">
                         <span
                           className={`portfolio-table__badge ${
                             tx.side === 'BUY'
@@ -351,45 +375,45 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                           {tx.side === 'BUY' ? 'COMPRA' : 'VENTA'}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Jugador">
                         <strong>{tx.playerName}</strong>
                       </td>
-                      <td>{tx.quantity}</td>
-                      <td>{formatCredits(tx.price, 4)} Créditos</td>
-                      <td><strong>{formatCredits(tx.totalAmount, 4)} Créditos</strong></td>
+                      <td data-label="Cantidad">{tx.quantity}</td>
+                      <td data-label="Precio Unitario">{formatCredits(tx.price, 4)} Créditos</td>
+                      <td data-label="Total"><strong>{formatCredits(tx.totalAmount, 4)} Créditos</strong></td>
                     </tr>
                   ))}
                 </tbody>
               </table>
+            </section>
 
-              {transactionsPage.totalPages > 1 && (
-                <div className="portfolio-page__pagination">
-                  <span>
-                    Página {transactionsPage.page} de {transactionsPage.totalPages} ({transactionsPage.total} operaciones)
-                  </span>
-                  <div style={{ display: 'flex', gap: '0.5rem' }}>
-                    <button
-                      type="button"
-                      className="portfolio-page__page-btn"
-                      disabled={txCurrentPage <= 1 || isLoading}
-                      onClick={() => setTxCurrentPage((p) => Math.max(1, p - 1))}
-                    >
-                      Anterior
-                    </button>
-                    <button
-                      type="button"
-                      className="portfolio-page__page-btn"
-                      disabled={txCurrentPage >= transactionsPage.totalPages || isLoading}
-                      onClick={() => setTxCurrentPage((p) => p + 1)}
-                    >
-                      Siguiente
-                    </button>
-                  </div>
+            {transactionsPage.totalPages > 1 && (
+              <div className="portfolio-page__pagination">
+                <span>
+                  Página {transactionsPage.page} de {transactionsPage.totalPages} ({transactionsPage.total} operaciones)
+                </span>
+                <div className="portfolio-page__pagination-actions">
+                  <button
+                    type="button"
+                    className="portfolio-page__page-btn"
+                    disabled={txCurrentPage <= 1 || isLoading}
+                    onClick={() => setTxCurrentPage((p) => Math.max(1, p - 1))}
+                  >
+                    Anterior
+                  </button>
+                  <button
+                    type="button"
+                    className="portfolio-page__page-btn"
+                    disabled={txCurrentPage >= transactionsPage.totalPages || isLoading}
+                    onClick={() => setTxCurrentPage((p) => p + 1)}
+                  >
+                    Siguiente
+                  </button>
                 </div>
-              )}
-            </>
-          )}
-        </section>
+              </div>
+            )}
+          </>
+        )
       )}
     </main>
   );

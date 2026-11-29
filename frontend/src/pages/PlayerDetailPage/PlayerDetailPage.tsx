@@ -105,7 +105,7 @@ export const PlayerDetailPage: React.FC<PlayerDetailPageProps> = ({
   }, [player, playerId]);
 
   return (
-    <main className="player-detail-page">
+    <main className="page-sheet player-detail-page">
       <nav className="player-detail-page__nav">
         <button
           type="button"
@@ -117,10 +117,10 @@ export const PlayerDetailPage: React.FC<PlayerDetailPageProps> = ({
         </button>
       </nav>
 
-      <section className="player-detail-page__content">
+      <section>
         {isLoading && (
           <div className="player-detail-page__loading" role="status">
-            <span className="player-detail-page__spinner" />
+            <span className="spinner" aria-hidden="true" />
             <p>Cargando detalles del jugador...</p>
           </div>
         )}

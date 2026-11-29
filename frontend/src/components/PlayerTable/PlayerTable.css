@@ -1,107 +1,228 @@
 .player-table-container {
-  width: 100%;
-  overflow-x: auto;
-  background-color: color-mix(in srgb, var(--radiant-orange) 15%, transparent);
-  border-radius: 4px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  min-width: 0;
 }
 
 .player-table {
+  display: block;
   width: 100%;
-  border-collapse: collapse;
-  text-align: left;
+  min-width: 0;
 }
 
-.player-table__head {
-  background-color: var(--ink-blue);
-  border-bottom: solid var(--ink-blue);
-}
-
-.player-table__cell {
-  padding: 1rem 1.25rem;
-  font-size: 0.9375rem;
-  color: var(--ink-blue);
-}
-
-.player-table__cell--header {
-  font-size: 0.8125rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-  color: var(--teal);
-}
-
-.player-table__sort {
-  background: none;
-  border: none;
+.player-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
   padding: 0;
-  font: inherit;
-  text-transform: inherit;
-  letter-spacing: inherit;
-  color: var(--teal);
-  cursor: pointer;
-}
-
-.player-table__cell--name {
-  font-weight: 600;
-  color: var(--green-forest);
-}
-
-.player-table__cell--credits {
-  font-weight: 600;
-  color: var(--green-forest);
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
+  border: 0;
+  visibility: hidden;
 }
 
-.player-table__credits {
-  display: inline-block;
-  padding: 0.25rem 0.65rem;
-  border-radius: 10px;
-  background-color: #fff3d6;
-  border: 1px solid #f0c46b;
-  color: var(--green-forest);
+.player-table tbody,
+.player-table tr {
+  display: block;
+  width: 100%;
+}
+
+table.player-table tbody tr:nth-child(n) {
+  margin-bottom: var(--s2);
+  background-color: var(--paper);
+  border: var(--rule-thin);
+  border-bottom: var(--rule-thin);
+}
+
+table.player-table tbody tr:last-child {
+  margin-bottom: 0;
+}
+
+.player-table td.player-table__cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+  padding: var(--s1) var(--s2);
+  border-top: 1px solid var(--paper-edge);
+  border-bottom: none;
+  text-align: right;
+}
+
+.player-table td:first-child {
+  border-top: none;
+}
+
+.player-table td::before {
+  content: attr(data-label);
+  flex: 0 0 auto;
+  margin-right: auto;
+  color: var(--ink-muted);
+  font-size: var(--t1);
   font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .player-table__row {
-  border: 1px solid var(--ink-blue);
-  transition: background-color 0.15s ease-in-out;
+  transition: background-color var(--motion) ease-in-out;
 }
 
 .player-table__row--interactive {
   cursor: pointer;
 }
 
-.player-table__row--interactive:hover {
-  background-color: color-mix(in srgb, var(--orange-green) 20%, transparent);
+.player-table__row:focus-visible {
+  outline-offset: -3px;
+  box-shadow: inset 0 0 0 3px var(--press);
+}
+
+.player-table__cell {
+  min-width: 0;
+}
+
+.player-table__sort {
+  padding: 0;
+  background: none;
+  border: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.player-table__sort:hover {
+  color: var(--gold);
+}
+
+.player-table__cell--name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.player-table__cell--credits {
+  font-variant-numeric: tabular-nums;
+  color: var(--green-ink);
+  white-space: nowrap;
+}
+
+.player-table__credits {
+  display: inline-block;
+  padding: var(--hair) var(--s1);
+  background-color: var(--paper);
+  border: var(--rule-thin);
+  color: var(--green-ink);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: center;
 }
 
 .player-table__position {
   display: inline-block;
-  padding: 0.25rem 0.625rem;
-  border-radius: 10px;
-  font-size: 0.75rem;
+  min-width: 8.5rem;
+  padding: var(--hair) var(--s1);
+  border: var(--rule-thin);
+  border-radius: var(--radius);
+  background-color: var(--paper-deep);
+  color: var(--ink);
+  font-size: var(--t1);
   font-weight: 600;
-  background-color: #edf2f7;
-  color: #4a5568;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
 .player-table__position--attacker {
-  background-color: #feebc8;
-  color: #c05621;
+  background-color: var(--press);
 }
 
 .player-table__position--midfielder {
-  background-color: #c6f6d5;
-  color: #22543d;
+  background-color: var(--green);
 }
 
 .player-table__position--defender {
-  background-color: #bee3f8;
-  color: #2b6cb0;
+  background-color: var(--teal);
 }
 
 .player-table__position--goalkeeper {
-  background-color: #fed7d7;
-  color: #9b2c2c;
+  background-color: var(--gold);
+}
+
+.player-table th.player-table__cell--score,
+.player-table td.player-table__cell--score {
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .player-table {
+    display: table;
+    min-width: 640px;
+  }
+
+  .player-table thead {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: initial;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+    border: initial;
+    visibility: visible;
+  }
+
+  .player-table tbody {
+    display: table-row-group;
+  }
+
+  .player-table tr {
+    display: table-row;
+  }
+
+  .player-table th.player-table__cell,
+  .player-table td.player-table__cell {
+    display: table-cell;
+    width: auto;
+    padding: var(--s2) var(--s1);
+    border-top: none;
+    border-bottom: none;
+    text-align: left;
+  }
+
+  .player-table td::before {
+    content: none;
+  }
+
+  table.player-table tbody tr:nth-child(n) {
+    margin-bottom: 0;
+    background-color: transparent;
+    border: none;
+    border-bottom: var(--rule-thin);
+  }
+
+  table.player-table tbody tr:nth-child(even) {
+    background-color: var(--paper-deep);
+  }
+
+  table.player-table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--press) 12%, var(--paper));
+  }
+
+  table.player-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .player-table th.player-table__cell--score,
+  .player-table td.player-table__cell--score {
+    text-align: center;
+  }
+
+  .player-table__credits {
+    min-width: 12rem;
+  }
 }

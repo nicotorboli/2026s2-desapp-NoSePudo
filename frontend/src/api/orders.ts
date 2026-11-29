@@ -11,14 +11,14 @@ export interface PlaceOrderRequestDTO {
   timeInForce?: TimeInForce;
 }
 
-export interface ExecutionDTO {
+interface ExecutionDTO {
   tradeId: number;
   quantity: number;
   price: string | number;
   executedAt: string;
 }
 
-export interface OrderResponseDTO {
+interface OrderResponseDTO {
   id: number;
   side: OrderSide;
   playerId: number;
@@ -46,7 +46,7 @@ export interface OpenOrderDTO {
   createdAt: string;
 }
 
-export interface CancelOrderResponseDTO {
+interface CancelOrderResponseDTO {
   id: number;
   status: OrderStatus;
   releasedCredits?: string | number;

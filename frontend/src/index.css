@@ -1,14 +1,15 @@
 :root {
-  font-family: "Rubik", Inter, system-ui, sans-serif;
-  line-height: 1.5;
-  font-weight: 400;
-  --ink-blue: #131b23;
-  --golden: #dfaf0f;
-  --radiant-orange: #ff7f1f;
-  --green-forest: #114e04;
-  --orange-green: #a7af1f;
-  --violet: #3f004f;
-  --teal: #7ebdc2;
+  font-family: var(--font-body);
+  line-height: 1.5; font-weight: 400;
+  --font-display: "Anton", "Arial Narrow", Impact, sans-serif; --font-body: "Space Grotesk", system-ui, sans-serif;
+  --press: #e83b20; --press-ink: #b02918; --gold: #dcb207; --green: #1a9e57; --green-ink: #11703c; --teal: #17a2b8; --violet: #7b2fb0; --paper: #f4ead8; --paper-deep: #e7d7bb; --paper-edge: #d8c4a0; --ink: #0d0b09; --ink-2: #2a2521; --ink-muted: #5c5348;
+  --t1: 0.75rem; --t2: 0.875rem; --t3: 1rem; --t4: 1.25rem; --t5: 1.625rem; --t6: 2.0625rem; --t7: 2.625rem; --display: 4.236rem;
+  --s0: 4px; --s1: 8px; --s2: 13px; --s3: 21px; --s4: 34px; --s5: 55px; --hair: 2px;
+  --page: 1200px; --gutter: 21px; --split: 1.618fr 1fr;
+  --rule: 2px solid var(--ink); --rule-thin: 1px solid var(--ink); --shadow-hard: 4px 4px 0 var(--ink); --shadow-hard-sm: 2px 2px 0 var(--ink); --shadow-press: 6px 6px 0 color-mix(in srgb, var(--press) 40%, var(--ink)); --radius: 0; --tilt: 1.5deg;
+  --motion: 0.15s; --lift: -1px;
+  --focus-halo: 0 0 0 5px var(--paper);
+  --halftone: radial-gradient(circle, rgba(22, 19, 15, 0.16) 1px, transparent 1.4px); --halftone-tile: 6px; --grain: repeating-linear-gradient(90deg, color-mix(in srgb, var(--paper) 4%, transparent) 0 1px, transparent 1px 72px);
 }
 
 html {
@@ -27,11 +28,11 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background-color: #16241b;
-  background-image: repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.018) 0px, rgba(255, 255, 255, 0.018) 70px, transparent 70px, transparent 140px);
+  background-color: var(--ink);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--paper) 8%, transparent) 1px, transparent 1.4px), var(--grain); background-size: var(--halftone-tile) var(--halftone-tile), auto;
   background-attachment: fixed;
-  font-family: "Rubik", sans-serif;
-  color: #232742;
+  font-family: var(--font-body);
+  color: var(--paper);
 }
 
 #root {
@@ -45,4 +46,220 @@ body {
   display: flex;
   flex-direction: column;
   width: 100%;
+}
+
+.page-sheet {
+  max-width: var(--page);
+  width: calc(100% - var(--gutter) * 2);
+  margin: var(--s3) auto;
+  padding: var(--s3) var(--s2);
+  background-color: var(--paper);
+  background-image: var(--halftone);
+  background-size: var(--halftone-tile) var(--halftone-tile);
+  border: var(--rule);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-press);
+  color: var(--ink);
+  flex: 1;
+}
+
+.ledger-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border-radius: var(--radius);
+}
+
+.ledger-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.ledger {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-variant-numeric: tabular-nums;
+}
+
+.ledger thead {
+  background-color: var(--ink);
+}
+
+.ledger th {
+  padding: var(--s2) var(--s3);
+  color: var(--paper);
+  font-size: var(--t1);
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ledger td {
+  padding: var(--s2) var(--s3);
+  color: var(--ink);
+  vertical-align: middle;
+}
+
+.ledger tbody tr {
+  border-bottom: var(--rule-thin);
+}
+
+.ledger tbody tr:nth-child(even) {
+  background-color: var(--paper-deep);
+}
+
+.ledger tbody tr:hover {
+  background-color: color-mix(in srgb, var(--press) 12%, var(--paper));
+}
+
+.ledger tbody tr:last-child {
+  border-bottom: none;
+}
+
+.ledger--compact th,
+.ledger--compact td {
+  padding: var(--s1) var(--s2);
+  font-size: var(--t2);
+}
+
+.ledger--compact th {
+  color: var(--ink-muted);
+  font-size: var(--t1);
+}
+
+.ledger--paper-head th {
+  color: var(--paper);
+}
+
+.ledger--nowrap td {
+  white-space: nowrap;
+}
+
+.stamp-button {
+  padding: var(--s1) var(--s2);
+  background-color: var(--press);
+  color: var(--ink);
+  border: var(--rule);
+  border-radius: var(--radius);
+  font-family: var(--font-body);
+  font-size: var(--t2);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  box-shadow: var(--shadow-hard-sm);
+  cursor: pointer;
+  transition: box-shadow var(--motion) ease-in-out;
+}
+
+.stamp-button:hover:not(:disabled) {
+  box-shadow: var(--shadow-hard);
+}
+
+.stamp-button:active:not(:disabled) {
+  box-shadow: none;
+}
+
+.stamp-button:disabled {
+  background-color: var(--paper-deep);
+  border-color: var(--ink-muted);
+  box-shadow: none;
+  color: var(--ink-muted);
+  cursor: not-allowed;
+}
+
+.spinner {
+  width: calc(var(--s3) * 2);
+  height: calc(var(--s3) * 2);
+  border: 4px solid var(--paper-edge);
+  border-top-color: var(--press);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin-bottom: var(--s2);
+}
+
+.sheet-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--s2);
+  padding: var(--s5) var(--s4);
+  border: 2px dashed var(--ink);
+  border-radius: var(--radius);
+  text-align: center;
+  background: transparent;
+  box-shadow: none;
+}
+
+.sheet-empty__title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--t5);
+  font-weight: 400;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.sheet-empty__desc {
+  margin: 0;
+  font-size: var(--t2);
+  line-height: 1.5;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+::selection {
+  background: var(--press);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 3px solid var(--press);
+  outline-offset: 2px;
+  box-shadow: var(--focus-halo);
+}
+
+.stamp-button:focus-visible {
+  box-shadow: var(--shadow-hard-sm), var(--focus-halo);
+}
+
+button:focus-visible {
+  box-shadow: var(--focus-halo);
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (min-width: 768px) {
+  .page-sheet {
+    padding: var(--s4) var(--s3);
+  }
+
+  .ledger-wrap {
+    border: var(--rule);
+    box-shadow: var(--shadow-hard-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion: 0s;
+    --lift: 0;
+  }
+
+  .spinner {
+    animation: none;
+  }
 }

@@ -93,7 +93,7 @@ export const PlayerListPage: React.FC<PlayerListPageProps> = ({ onSelectPlayer }
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
   return (
-    <main className="player-list-page">
+    <main className="page-sheet player-list-page">
       <header className="player-list-page__header">
         <h1 className="player-list-page__title">Catálogo de Jugadores de Fútbol Europeo</h1>
         <p className="player-list-page__subtitle">
@@ -110,7 +110,7 @@ export const PlayerListPage: React.FC<PlayerListPageProps> = ({ onSelectPlayer }
       <section className="player-list-page__content">
         {isLoading && (
           <div className="player-list-page__loading" role="status">
-            <span className="player-list-page__spinner" />
+            <span className="spinner" aria-hidden="true" />
             <p>Cargando catálogo de jugadores...</p>
           </div>
         )}
@@ -120,7 +120,7 @@ export const PlayerListPage: React.FC<PlayerListPageProps> = ({ onSelectPlayer }
             <p>{error}</p>
             <button
               type="button"
-              className="player-list-page__retry-button"
+              className="player-list-page__retry-button stamp-button"
               onClick={() => fetchPlayers(filters, sort)}
             >
               Reintentar
@@ -129,14 +129,14 @@ export const PlayerListPage: React.FC<PlayerListPageProps> = ({ onSelectPlayer }
         )}
 
         {!isLoading && !error && items.length === 0 && (
-          <div className="player-list-page__empty">
-            <p className="player-list-page__empty-title">No se encontraron jugadores</p>
-            <p className="player-list-page__empty-desc">
+          <div className="sheet-empty">
+            <p className="sheet-empty__title">No se encontraron jugadores</p>
+            <p className="sheet-empty__desc">
               Intenta ajustar los filtros de búsqueda o restablecerlos para ver más jugadores.
             </p>
             <button
               type="button"
-              className="player-list-page__reset-button"
+              className="player-list-page__reset-button stamp-button"
               onClick={handleResetFilters}
             >
               Restablecer filtros

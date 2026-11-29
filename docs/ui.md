@@ -15,36 +15,50 @@ plus 4 under `components/admin/`), each with one `.tsx` and one `.css`. Pages ar
 
 ## 1. Palette and tokens
 
-`frontend/src/index.css:1-12` defines one `:root` block with seven colour variables and the
-document font. It is the only `:root` in `frontend/src`. No spacing, radius, shadow, or type-size
-tokens exist; sizes are literal `rem`/`px` values per file. There is no theme switch.
+`frontend/src/index.css:1-13` defines one `:root` block with the font stack, the palette, the type
+scale, spacing, grid, rule, motion, focus, and texture tokens. It is the only `:root` in
+`frontend/src`. Spacing, type, and colour come from tokens; only intrinsic sizes (table minimum
+widths, stamp padding) remain literal `px`/`rem`. There is no theme switch.
 
 | Token | Value | Role in practice |
 | --- | --- | --- |
-| `--ink-blue` | `#131b23` | body text, table text (63 `var()` uses) |
-| `--golden` | `#dfaf0f` | brand accent, Navbar and score highlights (19) |
-| `--radiant-orange` | `#ff7f1f` | primary action, focus ring (12) |
-| `--green-forest` | `#114e04` | pagination and success-leaning controls (15) |
-| `--orange-green` | `#a7af1f` | filter label accent (5) |
-| `--violet` | `#3f004f` | defined, never referenced (0) |
-| `--teal` | `#7ebdc2` | hover borders and secondary text (9) |
+| `--press` | `#e83b20` | primary accent at 8°; stamp fills and rules |
+| `--press-ink` | `#b02918` | red text on paper |
+| `--gold` | `#dcb207` | foil accent at 60.5°, Navbar title and brand |
+| `--green` | `#1a9e57` | positive fills at 145.5° |
+| `--green-ink` | `#11703c` | positive text on paper |
+| `--teal` | `#17a2b8` | secondary accent at 198°, Navbar links |
+| `--violet` | `#7b2fb0` | admin accent at 283°: section header rules, session edge, logout hover |
+| `--paper` | `#f4ead8` | 60% surface: sheets and text on ink |
+| `--paper-deep` | `#e7d7bb` | alternating rows and wells |
+| `--paper-edge` | `#d8c4a0` | die-cut edges |
+| `--ink` | `#0d0b09` | 30% surface: cover, type, rules |
+| `--ink-2` | `#2a2521` | cover gradient top |
+| `--ink-muted` | `#5c5348` | secondary text on paper |
 
-Typeface: Rubik is the base family, declared on `:root` at `frontend/src/index.css:2` and
-re-applied to `body` at `index.css:33`. It is not bundled; it is loaded from Google Fonts by the
-`<link>` in `frontend/index.html:6`, which requests Merriweather in the same call. Merriweather
-is the display face for headings in 12 CSS files (for example
-`frontend/src/pages/PlayerDetailPage/PlayerDetailPage.css:70`), and `Courier New` renders numeric
-trade columns (`frontend/src/components/PlayerTrade/PlayerTrade.css:55`). Fonts are requested
-from the network at page load; there is no self-hosted fallback.
+The palette is the golden-angle set anchored on `--press`. The old `--ink-blue`, `--golden`,
+`--radiant-orange`, `--green-forest` and `--orange-green` aliases were removed in P8; every
+stylesheet now uses the token names directly.
 
-Hard-coded colours are the norm, not the exception. The 23 CSS files under `frontend/src`
-contain 630 hex literals; 21 of them contain at least one, including colours that duplicate a
-token: `#dfaf0f` is both `--golden` and a literal border in
-`frontend/src/components/AuthModal/AuthModal.css:31`. Only
-`frontend/src/components/PlayerScore/PlayerScore.css` and
-`frontend/src/components/ScoreBar/ScoreBar.css` are hex-free. The page background `#16241b` and
-body text `#232742` are literals at `frontend/src/index.css:30` and `index.css:34`, not tokens.
-This is known debt: new work should prefer an existing token, but do not mass-rewrite old files.
+The block also defines `--t1`-`--t7` and `--display` at `index.css:6`, Fibonacci spacing
+`--s0`-`--s5` plus the `--hair` quarter step at `index.css:7`, grid tokens (`--page`, `--gutter`,
+`--split`) at `index.css:8`, rules and print tokens (`--rule`, `--shadow-hard`, `--shadow-press`,
+`--radius`, `--tilt`) at `index.css:9`, motion tokens (`--motion`, `--lift`) at `index.css:10`,
+the focus halo at `index.css:11`, and textures (`--halftone`, its 6px `--halftone-tile`, `--grain`)
+at `index.css:12`. The body tiles the paper halftone over the grain on the ink cover at
+`index.css:27-36`.
+
+Typeface: Space Grotesk is the base family, declared as `--font-body` at
+`frontend/src/index.css:4` and applied to `:root` at `index.css:2` and `body` at `index.css:32`;
+Anton is the display face, `--font-display` at `index.css:4`, and it drives the base `h1`-`h3`
+rule at `index.css:49-55`. Both are the only families loaded from Google Fonts by the `<link>` in
+`frontend/index.html:6`. Space Grotesk ships 300-700 and no italic. Fonts are requested from the
+network at page load; there is no self-hosted fallback.
+
+All hard-coded colours now live in the token block. The 23 CSS files under `frontend/src` contain 13
+hex literals, all inside the `:root` palette at `index.css:5`; the other 22 files are hex-free.
+`body` reads `--ink` at `index.css:29` and `--paper` at `index.css:33` instead of the old `#16241b`
+and `#232742`. Keep it that way: new work takes an existing token.
 
 ## 2. BEM convention
 
@@ -60,12 +74,16 @@ Verified exceptions where the block name differs from the folder:
 | --- | --- | --- |
 | `PlayerStatistics/` | `player-stats` | `frontend/src/components/PlayerStatistics/PlayerStatistics.tsx:27` |
 | `PlayerTable/` | `player-table-container`, `player-table` | `frontend/src/components/PlayerTable/PlayerTable.tsx:28`, `:29` |
-| `P2PCreatePage/` | `p2p-create` | `frontend/src/pages/P2PCreatePage/P2PCreatePage.tsx:124` |
+| `P2PCreatePage/` | `p2p-create` | `frontend/src/pages/P2PCreatePage/P2PCreatePage.tsx:141` |
 | `P2PSessionPage/` | `p2p-session` | `frontend/src/pages/P2PSessionPage/P2PSessionPage.tsx:288` |
 | `AdminFeedback/` | `admin-status`, `admin-dialog` | `frontend/src/components/admin/AdminFeedback/AdminFeedback.tsx:13`, `:46` |
-| `PortfolioPage/` | `portfolio-page`, `portfolio-card`, `portfolio-table` | `frontend/src/pages/PortfolioPage/PortfolioPage.tsx:100`, `:115`, `:186` |
+| `PortfolioPage/` | `portfolio-page`, `portfolio-card`, `portfolio-table` | `frontend/src/pages/PortfolioPage/PortfolioPage.tsx:101`, `:116`, `:210` |
 
-The app shell block `.app-container` lives in `frontend/src/index.css:43`, outside any folder.
+The app shell block `.app-container` lives in `frontend/src/index.css:44`, outside any folder.
+`index.css:51-212` also owns the shared presentational primitives: `.page-sheet` for the paper
+sheet shell, `.ledger*` for tables, `.stamp-button` for stamped controls, `.spinner` with the one
+`@keyframes spin`, and `.sheet-empty*` for data-empty blocks. These are global utilities, not
+components, and pages compose them with their BEM block names.
 `AdminFeedback` is the only folder that exports two components (`StatusMessage`,
 `ConfirmDialog`), and its CSS defines two blocks. Because CSS is global, a block name is a
 namespace: new blocks must not collide with the 27 existing block prefixes.
@@ -126,29 +144,72 @@ not supported, and a reload returns to the catalog except for the P2P session op
 
 The one URL input is the P2P token. On mount, `App.tsx:22-29` reads `?token=` from
 `window.location.search` and switches to `p2p-session`. `P2PCreatePage` builds that link as
-`${origin}/?token=${token}` at `frontend/src/pages/P2PCreatePage/P2PCreatePage.tsx:110-113`.
+`${origin}/?token=${token}` at `frontend/src/pages/P2PCreatePage/P2PCreatePage.tsx:120-121`.
 The parameter is read only on initial load; nothing removes it from the address bar after the
 session ends.
 
 ## 5. Responsive
 
-There is exactly one media query under `frontend/src`:
+There are twelve `min-width: 768px` queries under `frontend/src` plus one
+`prefers-reduced-motion` query:
 
 ```bash
 grep -rn "@media" frontend/src
-# frontend/src/pages/PlayerDetailPage/PlayerDetailPage.css:100
+# frontend/src/index.css:245                                    (min-width: 768px, .page-sheet, .ledger-wrap)
+# frontend/src/index.css:256                                    (prefers-reduced-motion: reduce)
+# frontend/src/pages/PortfolioPage/PortfolioPage.css:420         (min-width: 768px, ledger tables, pinned action)
+# frontend/src/pages/AdminPage/AdminPage.css:165                 (min-width: 768px, sticky nav)
+# frontend/src/pages/PlayerDetailPage/PlayerDetailPage.css:92
+# frontend/src/pages/PlayerListPage/PlayerListPage.css:66
+# frontend/src/pages/P2PSessionPage/P2PSessionPage.css:364
+# frontend/src/components/PlayerFilter/PlayerFilter.css:66
+# frontend/src/components/Pagination/Pagination.css:25
+# frontend/src/components/PlayerTrade/PlayerTrade.css:514
+# frontend/src/components/PlayerTable/PlayerTable.css:159        (min-width: 768px, catalog and ranking)
+# frontend/src/components/admin/SyncSection/SyncSection.css:365
+# frontend/src/components/admin/CoefficientSection/CoefficientSection.css:165
 ```
 
-It is `@media (min-width: 768px)` (`PlayerDetailPage.css:100-105`) and switches the detail page
-grid from one column to `1.05fr 1fr`. So the single breakpoint is 768px, applied to one page
-only.
+768px remains the only layout breakpoint and mobile is the default layout. `.page-sheet` owns the
+sheet padding step: `var(--s3) var(--s2)` below 768px and `var(--s4) var(--s3)` above it, so catalog,
+detail, ranking, portfolio, admin, and P2P sheets step together. `PlayerDetailPage.css:92` switches
+the detail grid from one column to `minmax(0, 1.618fr) minmax(0, 1fr)`; the trade column no longer
+has a 360px floor, and the quote ledger scrolls inside `ledger-scroll` instead of being crushed.
+`PlayerListPage.css:66` turns its header into the `--split` grid: the title sits in the wide column
+and the subtitle is the narrow press block, rotated. `PlayerFilter.css:66` replaces the `auto-fit`
+columns with four equal flexible tracks plus the auto-width reset stamp. `Pagination.css:25` puts
+the footer on one `auto 1fr auto` row. `PlayerTrade.css:514` splits the order book into
+`repeat(2, minmax(0, 1fr))`. `P2PSessionPage.css:364` restores the three-column participants row
+and the two-column receipt grid; below 768px the participants stack and the arrow sits between
+them. `AdminPage.css:165` makes the section nav sticky only on desktop and sets the anchor
+`scroll-margin-top`; on mobile the nav is static, so anchors cannot hide under a wrapped nav.
+
+Below 768px the catalog and ranking tables (`PlayerTable.css`), the three portfolio tabs
+(`PortfolioPage.css`), the coefficients table (`CoefficientSection.css`) and the sync log
+(`SyncSection.css`) render as label/value cards: the `thead` is clipped rather than removed, the
+`table`/`tbody`/`tr`/`td` elements become block-level, each row is a `--rule-thin` paper card, and
+each cell is a flex line whose `td::before { content: attr(data-label) }` shows the header text on
+the left and the value on the right, separated by `--paper-edge` rules. The `ledger-wrap`
+(`index.css:66`) and `.portfolio-page__table-wrapper` (`PortfolioPage.css:420`) frames take their
+border and hard shadow only at 768px and up, so the cards are not double-framed on a phone.
+
+At 768px and up `display: table` is restored with floors: catalog `640px`
+(`PlayerTable.css:162`), portfolio `760px` (`PortfolioPage.css:428`), coefficients `640px`
+(`CoefficientSection.css:168`); the sync log keeps `920px` (`SyncSection.css:368`). Portfolio
+positions/orders and the coefficients table pin their action column (`position: sticky`, `right: 0`,
+`inset 2px 0 0 var(--ink)` edge); the transactions table does not. The `portfolio-table--actions`
+modifier scopes that pinned column to positions and orders. Portfolio headers wrap
+(`white-space: normal`) and its cell padding is `var(--s2) var(--s2)` (`PortfolioPage.css:456`,
+`:463`); catalog cells use `var(--s2) var(--s1)` (`PlayerTable.css:191`). The 12rem credit and
+Rendimiento chip widths apply only at 768px and up; below 768px the card lines wrap instead of
+overflowing.
 
 Everything else adapts without breakpoints: `repeat(auto-fit, minmax(...))` grids in
-`PlayerCard.css:60`, `PlayerFilter.css:3`, `PlayerStatistics.css:51`, `PortfolioPage.css:31`,
-`StrategySection.css:124`, `SyncSection.css:39`; horizontal table scrolling in
-`PlayerTable.css:3`, `RankingPage.css:68`, `PortfolioPage.css:135`, `SyncSection.css:225`,
-`CoefficientSection.css:31`; and `min-width: 320px` on `body` (`frontend/src/index.css:28`).
-Fixed two-column grids do not adapt: `PlayerTrade.css:417` and `P2PSessionPage.css:175`.
+`PlayerCard.css:72`, `PlayerStatistics.css:70`, `PortfolioPage.css:29`,
+`StrategySection.css:128`, `SyncSection.css:41`; horizontal table scrolling through
+`ledger-wrap`/`ledger-scroll` in `index.css`, `PortfolioPage.css:150`; and `min-width: 320px` on
+`body` (`frontend/src/index.css:29`). Every previously fixed two-column grid stacks in its base
+rule and splits at 768px, and the remaining wide tables scroll inside their wrappers.
 
 ## 6. State patterns
 
@@ -159,10 +220,10 @@ means the surface has no such state.
 | --- | --- | --- | --- | --- | --- | --- |
 | `PlayerListPage` | `PlayerListPage.tsx:111` | `:131` | `:118` (retry) | — | — | table `:147` |
 | `PlayerDetailPage` | `PlayerDetailPage.tsx:121` | delegated to children | `:128` | via `PlayerTrade.tsx:75` | via `PlayerTrade.tsx:252` | grid `:142` |
-| `RankingPage` | `RankingPage.tsx:70` | `:83` | `:77` (no retry) | — | — | table `:89` |
-| `PortfolioPage` | flag only, `PortfolioPage.tsx:23`, `:41` | `:174`, `:252`, `:321` | `:108` | `:74` | — | `:61` |
-| `P2PCreatePage` | button label only, `P2PCreatePage.tsx:267` | `:186` | `:132` | `:52` | — | `:134` |
-| `P2PSessionPage` | `P2PSessionPage.tsx:102` | — | `:112`, `:303` | `:81` | `:130`, `:226` | `:182` |
+| `RankingPage` | `RankingPage.tsx:71` | `:84` | `:78` (no retry) | — | — | table `:90` |
+| `PortfolioPage` | first load `PortfolioPage.tsx:188` | `:197`, `:275`, `:345` | `:109` | `:74` | — | `:61` |
+| `P2PCreatePage` | `P2PCreatePage.tsx:207` | `:211` | `:150` | `:61` | — | `:156` |
+| `P2PSessionPage` | `P2PSessionPage.tsx:101` | — | `:114`, `:305` | `:81` | `:130`, `:226` | `:183` |
 | `AdminPage` | delegated to sections | delegated | delegated | `:16`, `:34` | — | delegated |
 | `PlayerTrade` | book `PlayerTrade.tsx:492` | book `:500`, `:527` | `:326` | `:75` | `:252` | `:230`, `:243` |
 | `PlayerQuote` | `PlayerQuote.tsx:89` | `:80`, `:91` | `:135` | — | — | `:141` |
@@ -172,37 +233,38 @@ means the surface has no such state.
 | `SyncSection` | `SyncSection.tsx:212`, `:343` | `:214`, `:345` | `:210`, `:341` | — | — | `:209` |
 | `StrategySection` | `StrategySection.tsx:110` | `:112` | `:108` | — | — | `:107` |
 | `CoefficientSection` | per row `CoefficientSection.tsx:148` | — | `:127` | — | — | `:126` |
-| `AuthModal` | submit disabled `AuthModal.tsx:221` | — | `:148` | — | — | closes `:82` |
+| `AuthModal` | submit disabled `AuthModal.tsx:291` | — | `:220` | — | — | closes `:152` |
 
 Facts behind the table:
 
 - Loading. Most pages use a `role="status"` block with a spinner
   (`PlayerListPage.tsx:112`) or a plain text line (`P2PSessionPage.tsx:106`).
-  `PortfolioPage` and `P2PCreatePage` keep an `isLoading` flag but render no loading UI: the
-  portfolio shows zeroed cards until data arrives, and the P2P form only changes the submit
-  label to `Generando Enlace...` (`P2PCreatePage.tsx:269`).
-- Empty. Catalog, ranking, all three portfolio tabs, and the P2P form each have a dedicated
-  block. `PlayerDetailPage` has none; an empty score, statistics list, or quote is handled by
-  the child component.
+  `PortfolioPage` gates its tabs on the first load only (`PortfolioPage.tsx:188`), keeps the
+  tables visible when paginating or refreshing after a cancel, and renders `—` in the summary
+  cards until the first response arrives (`:119`). `P2PCreatePage` shows a text block while it
+  loads positions (`P2PCreatePage.tsx:207`), and its submit label becomes
+  `Generando Enlace...` (`:294`).
+- Empty. Catalog, ranking, all three portfolio tabs, and the P2P form each render the shared
+  `sheet-empty` block from `index.css`; `PlayerDetailPage` has none, and an empty score,
+  statistics list, or quote is handled by the child component.
 - Error. Load errors and action errors are separate. `PlayerListPage` offers a retry button
   (`:121-127`); `RankingPage` and `PlayerDetailPage` do not. Mutation feedback is a single
   `feedback` object in `PortfolioPage.tsx:24` and `PlayerTrade.tsx:36`, and a `message` object in
   the admin sections (`SyncSection.tsx:64`).
-- Unauthorized. Two shapes: anonymous gate (`AdminPage.tsx:16`, `PortfolioPage.tsx:74`,
-  `P2PCreatePage.tsx:52`, `P2PSessionPage.tsx:81`, `PlayerTrade.tsx:75`) and privilege gate
-  (`AdminPage.tsx:34`, non-superuser). Catalog and ranking are public and have no gate.
+- Unauthorized. Two shapes: anonymous gate (`AdminPage.tsx:18`, `PortfolioPage.tsx:76`,
+  `P2PCreatePage.tsx:63`, `P2PSessionPage.tsx:83`, `PlayerTrade.tsx:75`) and privilege gate
+  (`AdminPage.tsx:36`, non-superuser). Catalog and ranking are public and have no gate.
 - Expired. `P2PSessionPage` maps HTTP 410 on load to a message (`:39-40`), derives `isExpired`
   from status plus countdown (`:130`), renders the expired card (`:226-244`), and maps 410 on
   accept (`:146-148`). `PlayerTrade` maps 401 to "Tu sesión ha expirado" and reopens auth
   (`PlayerTrade.tsx:252-257`). `AuthContext` drops a JWT whose `exp` has passed
   (`frontend/src/context/AuthContext.tsx:71-77`). No other surface has an expired state.
-- Success. P2P creation replaces the form with a success card (`P2PCreatePage.tsx:134-183`);
-  P2P accept renders a trade receipt (`P2PSessionPage.tsx:182-223`); order placement and cancel
+- Success. P2P creation replaces the form with a success card (`P2PCreatePage.tsx:156-205`);
+  P2P accept renders a trade receipt (`P2PSessionPage.tsx:183-223`); order placement and cancel
   show inline alerts (`PlayerTrade.tsx:230`, `PortfolioPage.tsx:61`); auth success closes the
-  modal (`AuthModal.tsx:82`); admin actions use `StatusMessage`.
+  modal (`AuthModal.tsx:152`); admin actions use `StatusMessage`.
 
-Known gaps, stated as facts: `PortfolioPage` has no loading view; `P2PCreatePage` loads
-positions with no spinner; `RankingPage` cannot retry; `PlayerDetailPage` silently degrades
+Known gaps, stated as facts: `RankingPage` cannot retry; `PlayerDetailPage` silently degrades
 failed statistics, score, and history requests to empty (`PlayerDetailPage.tsx:72-100`).
 Expired or unavailable is distinguished from a generic failure only in `PlayerTrade` (401) and
 `P2PSessionPage` (404, 410); every other surface collapses a rejected request into one message.
@@ -221,7 +283,7 @@ components call typed functions such as `getPlayersRanking` (`PlayerListPage.tsx
 `acceptP2PSession` (`P2PSessionPage.tsx:136`). No component builds an API URL or imports axios.
 Keep it that way: one typed function per endpoint in `src/api/<module>.ts`.
 
-### No inline styles, with four verified exceptions
+### No inline styles, with one verified exception
 
 ```bash
 grep -rn "style={{" frontend/src --include=*.tsx
@@ -230,11 +292,9 @@ grep -rn "style={{" frontend/src --include=*.tsx
 | Location | What it does | Assessment |
 | --- | --- | --- |
 | `frontend/src/components/ScoreBar/ScoreBar.tsx:20` | sets `width: ${width}%` | dynamic value; unavoidable without a CSS variable |
-| `frontend/src/components/PlayerTrade/PlayerTrade.tsx:292` | small text for reserved-token note | should be a BEM element; debt |
-| `frontend/src/pages/PortfolioPage/PortfolioPage.tsx:211` | reserved-token note with `color: '#666'` | bypasses tokens; debt |
-| `frontend/src/pages/PortfolioPage/PortfolioPage.tsx:370` | flex row around pagination buttons | should be a BEM class; debt |
 
-Do not fix these as part of an unrelated change. New components must not add more.
+New components must not add more. Everything else, including the reserved-token note in
+`PlayerTrade`, is a BEM class styled from its component stylesheet.
 
 ### UI copy is Spanish
 
@@ -259,4 +319,4 @@ Related exceptions, not amounts: coefficients and weights use `toFixed` directly
 (`CoefficientSection.tsx:151`, `StrategySection.tsx:33`, `PlayerScore.tsx:29`), and five dates
 bypass `formatDateTime` with inline `toLocaleString`: `PlayerScore.tsx:50`,
 `PlayerStatistics.tsx:12`, `PlayerCard.tsx:29`, `P2PSessionPage.tsx:207` (no locale argument),
-and `PortfolioPage.tsx:342`. Prefer `formatDateTime` in new work.
+and `PortfolioPage.tsx:366`. Prefer `formatDateTime` in new work.

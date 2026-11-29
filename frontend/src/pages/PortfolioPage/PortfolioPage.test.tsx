@@ -5,6 +5,14 @@ import * as AuthContextModule from '../../context/AuthContext';
 import * as portfolioApi from '../../api/portfolio';
 import * as ordersApi from '../../api/orders';
 
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((res) => {
+    resolve = res;
+  });
+  return { promise, resolve };
+}
+
 describe('PortfolioPage', () => {
   beforeEach(() => {
     vi.restoreAllMocks();
@@ -77,6 +85,50 @@ describe('PortfolioPage', () => {
       expect(screen.getByText('950 Créditos')).toBeDefined();
       expect(screen.getByText('50 Créditos')).toBeDefined();
       expect(screen.getByText('Lionel Messi')).toBeDefined();
+    });
+  });
+
+  it('shows a loading status instead of the empty portfolio state during the first load', async () => {
+    vi.spyOn(AuthContextModule, 'useAuth').mockReturnValue({
+      user: { id: 1, email: 'test@example.com' },
+      token: 'valid-token',
+      isAuthenticated: true,
+      login: vi.fn(),
+      registerAndLogin: vi.fn(),
+      logout: vi.fn(),
+    });
+
+    const portfolioRequest = deferred<portfolioApi.PortfolioResponseDTO>();
+    const ordersRequest = deferred<ordersApi.OpenOrderDTO[]>();
+    const transactionsRequest = deferred<portfolioApi.TransactionPageDTO>();
+
+    vi.spyOn(portfolioApi, 'getUserPortfolio').mockReturnValue(portfolioRequest.promise);
+    vi.spyOn(ordersApi, 'getOpenOrders').mockReturnValue(ordersRequest.promise);
+    vi.spyOn(portfolioApi, 'getUserTransactions').mockReturnValue(transactionsRequest.promise);
+
+    render(<PortfolioPage onSelectPlayer={vi.fn()} onBackToCatalog={vi.fn()} />);
+
+    expect(screen.getByRole('status').textContent).toContain('Cargando tu patrimonio...');
+    expect(screen.queryByText('Aún no poseés tokens de jugadores')).toBeNull();
+
+    const cashCard = screen.getByText('Saldo Disponible').closest('.portfolio-card');
+    expect(cashCard?.textContent).toContain('—');
+    expect(cashCard?.textContent).not.toContain('0.00');
+
+    portfolioRequest.resolve({
+      userId: 1,
+      availableCash: 1000,
+      reservedCash: 0,
+      tokensValuation: 0,
+      totalValue: 1000,
+      unrealizedResult: 0,
+      positions: [],
+    });
+    ordersRequest.resolve([]);
+    transactionsRequest.resolve({ items: [], total: 0, page: 1, limit: 10, totalPages: 0 });
+
+    await waitFor(() => {
+      expect(screen.queryByRole('status')).toBeNull();
     });
   });
 });

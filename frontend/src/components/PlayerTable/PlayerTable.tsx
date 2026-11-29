@@ -25,11 +25,11 @@ export const PlayerTable: React.FC<PlayerTableProps> = ({
   const scoreIndicator = sort === 'score_desc' ? ' ↓' : sort === 'score_asc' ? ' ↑' : '';
 
   return (
-    <div className="player-table-container">
-      <table className="player-table">
-        <thead className="player-table__head">
-          <tr className="player-table__row player-table__row--header">
-            <th className="player-table__cell player-table__cell--header">
+    <div className="player-table-container ledger-wrap">
+      <table className="player-table ledger">
+        <thead>
+          <tr className="player-table__row">
+            <th className="player-table__cell">
               <button
                 type="button"
                 className="player-table__sort"
@@ -38,18 +38,18 @@ export const PlayerTable: React.FC<PlayerTableProps> = ({
                 Nombre del jugador{sort === 'name' ? ' ↑' : ''}
               </button>
             </th>
-            <th className="player-table__cell player-table__cell--header">Club</th>
-            <th className="player-table__cell player-table__cell--header">Liga</th>
-            <th className="player-table__cell player-table__cell--header">Posición</th>
-            <th className="player-table__cell player-table__cell--header">
+            <th className="player-table__cell">Club</th>
+            <th className="player-table__cell">Liga</th>
+            <th className="player-table__cell">Posición</th>
+            <th className="player-table__cell player-table__cell--score">
               <button type="button" className="player-table__sort" onClick={toggleScoreSort}>
                 Score{scoreIndicator}
               </button>
             </th>
-            <th className="player-table__cell player-table__cell--header">Créditos</th>
+            <th className="player-table__cell">Créditos</th>
           </tr>
         </thead>
-        <tbody className="player-table__body">
+        <tbody>
           {players.map((player) => (
             <tr
               key={player.id}
@@ -64,20 +64,29 @@ export const PlayerTable: React.FC<PlayerTableProps> = ({
               }}
               aria-label={`Ver perfil de ${player.name}`}
             >
-              <td className="player-table__cell player-table__cell--name">{player.name}</td>
-              <td className="player-table__cell">{player.club}</td>
-              <td className="player-table__cell">{player.league}</td>
-              <td className="player-table__cell">
+              <td className="player-table__cell player-table__cell--name" data-label="Nombre del jugador">
+                {player.name}
+              </td>
+              <td className="player-table__cell" data-label="Club">
+                {player.club}
+              </td>
+              <td className="player-table__cell" data-label="Liga">
+                {player.league}
+              </td>
+              <td className="player-table__cell" data-label="Posición">
                 <span
                   className={`player-table__position player-table__position--${player.position.toLowerCase()}`}
                 >
                   {translatePosition(player.position)}
                 </span>
               </td>
-              <td className="player-table__cell">
+              <td className="player-table__cell player-table__cell--score" data-label="Score">
                 <ScoreBar score={player.score} />
               </td>
-              <td className="player-table__cell player-table__cell--credits">
+              <td
+                className="player-table__cell player-table__cell--credits"
+                data-label="Créditos"
+              >
                 {player.price === null ? (
                   '—'
                 ) : (
