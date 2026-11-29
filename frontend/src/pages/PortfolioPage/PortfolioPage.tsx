@@ -207,7 +207,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
           </div>
         ) : (
           <section className="portfolio-page__table-wrapper" aria-label="Tabla de posiciones">
-            <table className="portfolio-table">
+            <table className="portfolio-table portfolio-table--actions">
               <thead>
                 <tr>
                   <th>Jugador</th>
@@ -226,10 +226,10 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                   const unResult = parseCredits(pos.unrealizedResult);
                   return (
                     <tr key={pos.playerId}>
-                      <td><strong>{pos.playerName}</strong></td>
-                      <td>{pos.clubName}</td>
-                      <td>{pos.position}</td>
-                      <td>
+                      <td data-label="Jugador"><strong>{pos.playerName}</strong></td>
+                      <td data-label="Club">{pos.clubName}</td>
+                      <td data-label="Posición">{pos.position}</td>
+                      <td data-label="Cantidad">
                         <strong>{pos.quantity}</strong>
                         {pos.reservedQuantity && pos.reservedQuantity > 0 ? (
                           <span className="portfolio-table__reserved">
@@ -237,10 +237,10 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                           </span>
                         ) : null}
                       </td>
-                      <td>{formatCredits(pos.averagePrice, 4)} Créditos</td>
-                      <td>{formatCredits(pos.currentPrice, 4)} Créditos</td>
-                      <td><strong>{formatCredits(pos.currentValuation, 4)} Créditos</strong></td>
-                      <td>
+                      <td data-label="Precio Promedio">{formatCredits(pos.averagePrice, 4)} Créditos</td>
+                      <td data-label="Cotización">{formatCredits(pos.currentPrice, 4)} Créditos</td>
+                      <td data-label="Valuación"><strong>{formatCredits(pos.currentValuation, 4)} Créditos</strong></td>
+                      <td data-label="Rendimiento">
                         <span
                           className={
                             unResult >= 0
@@ -252,7 +252,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                           {formatCredits(unResult, 4)} Créditos
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Acción">
                         <button
                           type="button"
                           className="portfolio-table__action-btn"
@@ -278,7 +278,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
           </div>
         ) : (
           <section className="portfolio-page__table-wrapper" aria-label="Tabla de órdenes abiertas">
-            <table className="portfolio-table">
+            <table className="portfolio-table portfolio-table--actions">
               <thead>
                 <tr>
                   <th>ID</th>
@@ -296,8 +296,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
               <tbody>
                 {openOrders.map((ord) => (
                   <tr key={ord.id}>
-                    <td>#{ord.id}</td>
-                    <td>
+                    <td data-label="ID">#{ord.id}</td>
+                    <td data-label="Tipo">
                       <span
                         className={`portfolio-table__badge ${
                           ord.side === 'BUY'
@@ -308,7 +308,7 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                         {ord.side === 'BUY' ? 'COMPRA' : 'VENTA'}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="ID Jugador">
                       <button
                         type="button"
                         className="portfolio-table__action-btn"
@@ -317,13 +317,13 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                         Jugador #{ord.playerId}
                       </button>
                     </td>
-                    <td>{formatCredits(ord.price, 4)} Créditos</td>
-                    <td>{ord.quantity}</td>
-                    <td>{ord.executedQuantity}</td>
-                    <td><strong>{ord.remainingQuantity}</strong></td>
-                    <td>{ord.timeInForce}</td>
-                    <td>{translateOrderStatus(ord.status)}</td>
-                    <td>
+                    <td data-label="Precio Límite">{formatCredits(ord.price, 4)} Créditos</td>
+                    <td data-label="Total">{ord.quantity}</td>
+                    <td data-label="Ejecutados">{ord.executedQuantity}</td>
+                    <td data-label="Restantes"><strong>{ord.remainingQuantity}</strong></td>
+                    <td data-label="Vigencia">{ord.timeInForce}</td>
+                    <td data-label="Estado">{translateOrderStatus(ord.status)}</td>
+                    <td data-label="Acción">
                       <button
                         type="button"
                         className="portfolio-table__action-btn portfolio-table__action-btn--cancel"
@@ -363,8 +363,8 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                 <tbody>
                   {transactionsPage.items.map((tx) => (
                     <tr key={tx.id}>
-                      <td>{new Date(tx.executedAt).toLocaleString()}</td>
-                      <td>
+                      <td data-label="Fecha y Hora">{new Date(tx.executedAt).toLocaleString()}</td>
+                      <td data-label="Operación">
                         <span
                           className={`portfolio-table__badge ${
                             tx.side === 'BUY'
@@ -375,12 +375,12 @@ export const PortfolioPage: React.FC<PortfolioPageProps> = ({
                           {tx.side === 'BUY' ? 'COMPRA' : 'VENTA'}
                         </span>
                       </td>
-                      <td>
+                      <td data-label="Jugador">
                         <strong>{tx.playerName}</strong>
                       </td>
-                      <td>{tx.quantity}</td>
-                      <td>{formatCredits(tx.price, 4)} Créditos</td>
-                      <td><strong>{formatCredits(tx.totalAmount, 4)} Créditos</strong></td>
+                      <td data-label="Cantidad">{tx.quantity}</td>
+                      <td data-label="Precio Unitario">{formatCredits(tx.price, 4)} Créditos</td>
+                      <td data-label="Total"><strong>{formatCredits(tx.totalAmount, 4)} Créditos</strong></td>
                     </tr>
                   ))}
                 </tbody>

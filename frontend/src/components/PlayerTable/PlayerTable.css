@@ -3,7 +3,67 @@
 }
 
 .player-table {
-  min-width: 780px;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.player-table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+  visibility: hidden;
+}
+
+.player-table tbody,
+.player-table tr {
+  display: block;
+  width: 100%;
+}
+
+table.player-table tbody tr:nth-child(n) {
+  margin-bottom: var(--s2);
+  background-color: var(--paper);
+  border: var(--rule-thin);
+  border-bottom: var(--rule-thin);
+}
+
+table.player-table tbody tr:last-child {
+  margin-bottom: 0;
+}
+
+.player-table td.player-table__cell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+  padding: var(--s1) var(--s2);
+  border-top: 1px solid var(--paper-edge);
+  border-bottom: none;
+  text-align: right;
+}
+
+.player-table td:first-child {
+  border-top: none;
+}
+
+.player-table td::before {
+  content: attr(data-label);
+  flex: 0 0 auto;
+  margin-right: auto;
+  color: var(--ink-muted);
+  font-size: var(--t1);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .player-table__row {
@@ -57,10 +117,12 @@
   color: var(--green-ink);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
+  text-align: center;
 }
 
 .player-table__position {
   display: inline-block;
+  min-width: 8.5rem;
   padding: var(--hair) var(--s1);
   border: var(--rule-thin);
   border-radius: var(--radius);
@@ -68,6 +130,7 @@
   color: var(--ink);
   font-size: var(--t1);
   font-weight: 600;
+  text-align: center;
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
@@ -86,4 +149,80 @@
 
 .player-table__position--goalkeeper {
   background-color: var(--gold);
+}
+
+.player-table th.player-table__cell--score,
+.player-table td.player-table__cell--score {
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .player-table {
+    display: table;
+    min-width: 640px;
+  }
+
+  .player-table thead {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: initial;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+    border: initial;
+    visibility: visible;
+  }
+
+  .player-table tbody {
+    display: table-row-group;
+  }
+
+  .player-table tr {
+    display: table-row;
+  }
+
+  .player-table th.player-table__cell,
+  .player-table td.player-table__cell {
+    display: table-cell;
+    width: auto;
+    padding: var(--s2) var(--s1);
+    border-top: none;
+    border-bottom: none;
+    text-align: left;
+  }
+
+  .player-table td::before {
+    content: none;
+  }
+
+  table.player-table tbody tr:nth-child(n) {
+    margin-bottom: 0;
+    background-color: transparent;
+    border: none;
+    border-bottom: var(--rule-thin);
+  }
+
+  table.player-table tbody tr:nth-child(even) {
+    background-color: var(--paper-deep);
+  }
+
+  table.player-table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--press) 12%, var(--paper));
+  }
+
+  table.player-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .player-table th.player-table__cell--score,
+  .player-table td.player-table__cell--score {
+    text-align: center;
+  }
+
+  .player-table__credits {
+    min-width: 12rem;
+  }
 }

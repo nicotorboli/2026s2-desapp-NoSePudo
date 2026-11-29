@@ -150,20 +150,24 @@ session ends.
 
 ## 5. Responsive
 
-There are eight `min-width: 768px` queries under `frontend/src` plus one
+There are twelve `min-width: 768px` queries under `frontend/src` plus one
 `prefers-reduced-motion` query:
 
 ```bash
 grep -rn "@media" frontend/src
-# frontend/src/index.css:247                      (min-width: 768px, .page-sheet)
-# frontend/src/index.css:253                      (prefers-reduced-motion: reduce)
-# frontend/src/pages/AdminPage/AdminPage.css:165  (min-width: 768px, sticky nav)
-# frontend/src/pages/P2PSessionPage/P2PSessionPage.css:364
+# frontend/src/index.css:245                                    (min-width: 768px, .page-sheet, .ledger-wrap)
+# frontend/src/index.css:256                                    (prefers-reduced-motion: reduce)
+# frontend/src/pages/PortfolioPage/PortfolioPage.css:420         (min-width: 768px, ledger tables, pinned action)
+# frontend/src/pages/AdminPage/AdminPage.css:165                 (min-width: 768px, sticky nav)
 # frontend/src/pages/PlayerDetailPage/PlayerDetailPage.css:92
 # frontend/src/pages/PlayerListPage/PlayerListPage.css:66
+# frontend/src/pages/P2PSessionPage/P2PSessionPage.css:364
 # frontend/src/components/PlayerFilter/PlayerFilter.css:66
 # frontend/src/components/Pagination/Pagination.css:25
 # frontend/src/components/PlayerTrade/PlayerTrade.css:514
+# frontend/src/components/PlayerTable/PlayerTable.css:159        (min-width: 768px, catalog and ranking)
+# frontend/src/components/admin/SyncSection/SyncSection.css:365
+# frontend/src/components/admin/CoefficientSection/CoefficientSection.css:165
 ```
 
 768px remains the only layout breakpoint and mobile is the default layout. `.page-sheet` owns the
@@ -180,8 +184,25 @@ and the two-column receipt grid; below 768px the participants stack and the arro
 them. `AdminPage.css:165` makes the section nav sticky only on desktop and sets the anchor
 `scroll-margin-top`; on mobile the nav is static, so anchors cannot hide under a wrapped nav.
 
-The catalog table has no media query: it keeps its horizontal overflow wrapper through
-`ledger-wrap` in `index.css:66` and its `min-width: 780px` in `PlayerTable.css`.
+Below 768px the catalog and ranking tables (`PlayerTable.css`), the three portfolio tabs
+(`PortfolioPage.css`), the coefficients table (`CoefficientSection.css`) and the sync log
+(`SyncSection.css`) render as label/value cards: the `thead` is clipped rather than removed, the
+`table`/`tbody`/`tr`/`td` elements become block-level, each row is a `--rule-thin` paper card, and
+each cell is a flex line whose `td::before { content: attr(data-label) }` shows the header text on
+the left and the value on the right, separated by `--paper-edge` rules. The `ledger-wrap`
+(`index.css:66`) and `.portfolio-page__table-wrapper` (`PortfolioPage.css:420`) frames take their
+border and hard shadow only at 768px and up, so the cards are not double-framed on a phone.
+
+At 768px and up `display: table` is restored with floors: catalog `640px`
+(`PlayerTable.css:162`), portfolio `760px` (`PortfolioPage.css:428`), coefficients `640px`
+(`CoefficientSection.css:168`); the sync log keeps `920px` (`SyncSection.css:368`). Portfolio
+positions/orders and the coefficients table pin their action column (`position: sticky`, `right: 0`,
+`inset 2px 0 0 var(--ink)` edge); the transactions table does not. The `portfolio-table--actions`
+modifier scopes that pinned column to positions and orders. Portfolio headers wrap
+(`white-space: normal`) and its cell padding is `var(--s2) var(--s2)` (`PortfolioPage.css:456`,
+`:463`); catalog cells use `var(--s2) var(--s1)` (`PlayerTable.css:191`). The 12rem credit and
+Rendimiento chip widths apply only at 768px and up; below 768px the card lines wrap instead of
+overflowing.
 
 Everything else adapts without breakpoints: `repeat(auto-fit, minmax(...))` grids in
 `PlayerCard.css:72`, `PlayerStatistics.css:70`, `PortfolioPage.css:29`,

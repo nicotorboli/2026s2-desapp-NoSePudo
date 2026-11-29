@@ -140,19 +140,19 @@ export const CoefficientSection: React.FC = () => {
           <tbody>
             {rows.map((row) => (
               <tr key={row.code}>
-                <td>
+                <td data-label="Liga">
                   <span className="coefficient-section__league">{row.name}</span>
                   <span className="coefficient-section__code">{row.code}</span>
                 </td>
-                <td>
+                <td data-label="Coeficiente actual">
                   {row.isLoading
                     ? '...'
                     : row.effectiveFrom === null
                       ? `${row.coefficient?.toFixed(4) ?? '1.0000'} (por defecto)`
                       : (row.coefficient?.toFixed(4) ?? '—')}
                 </td>
-                <td>{formatDateTime(row.effectiveFrom)}</td>
-                <td>
+                <td data-label="Vigente desde">{formatDateTime(row.effectiveFrom)}</td>
+                <td data-label="Nuevo coeficiente">
                   <input
                     className="coefficient-section__input"
                     type="number"
@@ -164,7 +164,7 @@ export const CoefficientSection: React.FC = () => {
                     disabled={row.isLoading || savingCode !== null}
                   />
                 </td>
-                <td>
+                <td data-label="Acción">
                   <button
                     type="button"
                     className="coefficient-section__button"

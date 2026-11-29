@@ -35,7 +35,65 @@
 }
 
 .coefficient-section__table {
-  min-width: 720px;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.coefficient-section__table thead {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.coefficient-section__table tbody,
+.coefficient-section__table tr {
+  display: block;
+  width: 100%;
+}
+
+table.coefficient-section__table tbody tr:nth-child(n) {
+  margin-bottom: var(--s2);
+  background-color: var(--paper);
+  border: var(--rule-thin);
+}
+
+table.coefficient-section__table tbody tr:last-child {
+  margin-bottom: 0;
+}
+
+.coefficient-section__table td {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--s2);
+  padding: var(--s1) var(--s2);
+  border-top: 1px solid var(--paper-edge);
+  border-bottom: none;
+  text-align: right;
+}
+
+.coefficient-section__table td:first-child {
+  border-top: none;
+}
+
+.coefficient-section__table td::before {
+  content: attr(data-label);
+  flex: 0 0 auto;
+  margin-right: auto;
+  color: var(--ink-muted);
+  font-size: var(--t1);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
 }
 
 .coefficient-section__league {
@@ -102,4 +160,86 @@
   box-shadow: none;
   color: var(--ink-muted);
   cursor: not-allowed;
+}
+
+@media (min-width: 768px) {
+  .coefficient-section__table {
+    display: table;
+    min-width: 640px;
+  }
+
+  .coefficient-section__table thead {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    padding: initial;
+    overflow: visible;
+    clip: auto;
+    clip-path: none;
+    white-space: normal;
+    border: initial;
+  }
+
+  .coefficient-section__table tbody {
+    display: table-row-group;
+  }
+
+  .coefficient-section__table tr {
+    display: table-row;
+  }
+
+  .coefficient-section__table th,
+  .coefficient-section__table td {
+    display: table-cell;
+    width: auto;
+    padding: var(--s1) var(--s2);
+    border-top: none;
+    border-bottom: none;
+    text-align: left;
+  }
+
+  .coefficient-section__table td::before {
+    content: none;
+  }
+
+  table.coefficient-section__table tbody tr:nth-child(n) {
+    margin-bottom: 0;
+    background-color: transparent;
+    border: none;
+    border-bottom: var(--rule-thin);
+  }
+
+  table.coefficient-section__table tbody tr:nth-child(even) {
+    background-color: var(--paper-deep);
+  }
+
+  table.coefficient-section__table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--press) 12%, var(--paper));
+  }
+
+  table.coefficient-section__table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .coefficient-section__table th:last-child,
+  .coefficient-section__table td:last-child {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    background-color: var(--paper);
+    box-shadow: inset 2px 0 0 var(--ink);
+  }
+
+  .coefficient-section__table thead th:last-child {
+    background-color: var(--ink);
+  }
+
+  .coefficient-section__table tbody tr:nth-child(even) td:last-child {
+    background-color: var(--paper-deep);
+  }
+
+  .coefficient-section__table tbody tr:hover td:last-child {
+    background-color: color-mix(in srgb, var(--press) 12%, var(--paper));
+  }
 }

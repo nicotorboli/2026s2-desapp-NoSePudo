@@ -1,6 +1,6 @@
 .p2p-session {
   width: calc(100% - var(--s3) * 2);
-  max-width: 680px;
+  max-width: 960px;
   min-width: 0;
   margin: var(--s3) auto;
 }

@@ -97,7 +97,7 @@ export const RankingPage: React.FC<RankingPageProps> = ({ onSelectPlayer }) => {
                   <th className="player-table__cell">Jugador</th>
                   <th className="player-table__cell">Club / Liga</th>
                   <th className="player-table__cell">Posición</th>
-                  <th className="player-table__cell">
+                  <th className="player-table__cell player-table__cell--score">
                     <button
                       type="button"
                       className="stamp-button ranking-page__sort"
@@ -123,21 +123,23 @@ export const RankingPage: React.FC<RankingPageProps> = ({ onSelectPlayer }) => {
                     }}
                     aria-label={`Ver perfil de ${player.name}`}
                   >
-                    <td className="player-table__cell ranking-page__cell--rank">
+                    <td className="player-table__cell ranking-page__cell--rank" data-label="Puesto">
                       #{(page - 1) * PAGE_SIZE + index + 1}
                     </td>
-                    <td className="player-table__cell player-table__cell--name">{player.name}</td>
-                    <td className="player-table__cell">
+                    <td className="player-table__cell player-table__cell--name" data-label="Jugador">
+                      {player.name}
+                    </td>
+                    <td className="player-table__cell" data-label="Club / Liga">
                       {player.club} · {player.league}
                     </td>
-                    <td className="player-table__cell">
+                    <td className="player-table__cell" data-label="Posición">
                       <span
                         className={`player-table__position player-table__position--${player.position.toLowerCase()}`}
                       >
                         {translatePosition(player.position)}
                       </span>
                     </td>
-                    <td className="player-table__cell">
+                    <td className="player-table__cell player-table__cell--score" data-label="Score">
                       <ScoreBar score={player.score} />
                     </td>
                   </tr>

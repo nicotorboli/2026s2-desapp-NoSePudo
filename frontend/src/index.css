@@ -66,9 +66,7 @@ body {
 .ledger-wrap {
   width: 100%;
   overflow-x: auto;
-  border: var(--rule);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-hard-sm);
 }
 
 .ledger-scroll {
@@ -247,6 +245,11 @@ button:focus-visible {
 @media (min-width: 768px) {
   .page-sheet {
     padding: var(--s4) var(--s3);
+  }
+
+  .ledger-wrap {
+    border: var(--rule);
+    box-shadow: var(--shadow-hard-sm);
   }
 }
 

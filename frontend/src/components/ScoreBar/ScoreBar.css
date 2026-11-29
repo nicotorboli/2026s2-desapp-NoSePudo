@@ -2,7 +2,7 @@
   display: inline-flex;
   align-items: center;
   gap: var(--s1);
-  min-width: 10rem;
+  min-width: 8.5rem;
 }
 
 .score-bar--missing {

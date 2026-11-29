@@ -1,7 +1,7 @@
 .player-card {
   position: relative;
   width: 100%;
-  margin: 0 auto var(--s3);
+  margin: 0 auto var(--s4);
   padding: var(--s3);
   background-color: var(--paper);
   background-image: var(--halftone);

@@ -361,17 +361,19 @@ export const SyncSection: React.FC = () => {
               <tbody>
                 {runs.map((run) => (
                   <tr key={run.id}>
-                    <td>{SYNC_LABELS[run.type]}</td>
-                    <td>{run.trigger === 'cron' ? 'Programado' : 'Manual'}</td>
-                    <td>
+                    <td data-label="Tipo">{SYNC_LABELS[run.type]}</td>
+                    <td data-label="Disparo">{run.trigger === 'cron' ? 'Programado' : 'Manual'}</td>
+                    <td data-label="Estado">
                       <span className={`sync-section__status sync-section__status--${run.status}`}>
                         {STATUS_LABELS[run.status]}
                       </span>
                     </td>
-                    <td>{formatDateTime(run.startedAt)}</td>
-                    <td>{formatDuration(run.startedAt, run.finishedAt)}</td>
-                    <td>{runResult(run)}</td>
-                    <td className="sync-section__message">{run.error || run.message || '—'}</td>
+                    <td data-label="Inicio">{formatDateTime(run.startedAt)}</td>
+                    <td data-label="Duración">{formatDuration(run.startedAt, run.finishedAt)}</td>
+                    <td data-label="Resultado">{runResult(run)}</td>
+                    <td className="sync-section__message" data-label="Mensaje">
+                      {run.error || run.message || '—'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
