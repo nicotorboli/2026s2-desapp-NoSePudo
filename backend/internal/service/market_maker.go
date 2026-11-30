@@ -199,8 +199,24 @@ func (s *MarketMakerService) recordScoreQuotesChunk(ctx context.Context, superus
 			return err
 		}
 
+		positions, err := session.LockPositions(ctx, superuserID, ids)
+		if err != nil {
+			return err
+		}
+
+		orders, err := session.LiveMarketMakerOrders(ctx, ids, model.SideSell)
+		if err != nil {
+			return err
+		}
+
+		repreciados := make(map[int64]struct{}, len(batch))
 		for _, quote := range batch {
-			if err := s.repriceInventory(ctx, session, superuserID, quote.PlayerID, quote.Price); err != nil {
+			if _, repeated := repreciados[quote.PlayerID]; repeated {
+				continue
+			}
+			repreciados[quote.PlayerID] = struct{}{}
+
+			if err := s.repriceLocked(ctx, session, quote.PlayerID, quote.Price, positions, orders); err != nil {
 				return fmt.Errorf("repreciar al jugador %d: %w", quote.PlayerID, err)
 			}
 		}
@@ -230,25 +246,38 @@ func (s *MarketMakerService) repriceInventory(
 	superuserID, playerID int64,
 	price model.Credits,
 ) error {
-	position, err := session.LockPosition(ctx, superuserID, playerID)
+	positions, err := session.LockPositions(ctx, superuserID, []int64{playerID})
 	if err != nil {
-		if errors.Is(err, model.ErrPositionNotFound) {
-			return nil
-		}
-
 		return err
 	}
 
-	resting, err := session.LiveMarketMakerOrder(ctx, playerID, model.SideSell)
+	orders, err := session.LiveMarketMakerOrders(ctx, []int64{playerID}, model.SideSell)
 	if err != nil {
-		if errors.Is(err, model.ErrOrderNotFound) {
-			return s.restWhatIsAvailable(ctx, session, &position, price)
-		}
-
 		return err
 	}
 
-	if err = s.cancelRestingInventory(ctx, session, &position, resting); err != nil {
+	return s.repriceLocked(ctx, session, playerID, price, positions, orders)
+}
+
+func (s *MarketMakerService) repriceLocked(
+	ctx context.Context,
+	session *repository.MarketSession,
+	playerID int64,
+	price model.Credits,
+	positions map[int64]model.Position,
+	orders map[int64]model.Order,
+) error {
+	position, found := positions[playerID]
+	if !found {
+		return nil
+	}
+
+	resting, found := orders[playerID]
+	if !found {
+		return s.restWhatIsAvailable(ctx, session, &position, price)
+	}
+
+	if err := s.cancelRestingInventory(ctx, session, &position, resting); err != nil {
 		return err
 	}
 

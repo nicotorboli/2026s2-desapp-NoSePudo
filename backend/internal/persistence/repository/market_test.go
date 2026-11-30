@@ -841,6 +841,103 @@ func TestMarketRepositoryWithPlayersLockedRechazaUnJugadorInexistente(t *testing
 	}
 }
 
+func TestMarketRepositoryWithPlayersLockedExponeLasLecturasEnLote(t *testing.T) {
+	db := startPostgres(t)
+	repo := newMarketRepository(db)
+	userID := seedMarketUser(t, db)
+	primero := seedMarketPlayer(t, db)
+	segundo := seedMarketPlayer(t, db)
+	sinEstado := seedMarketPlayer(t, db)
+
+	primeraPosicion := model.Position{
+		UserID:            userID,
+		PlayerID:          primero,
+		AvailableQuantity: 7,
+		ReservedQuantity:  3,
+		CostBasis:         model.CreditsFromUnits(12),
+	}
+	segundaPosicion := model.Position{
+		UserID:            userID,
+		PlayerID:          segundo,
+		AvailableQuantity: 4,
+		ReservedQuantity:  1,
+		CostBasis:         model.CreditsFromUnits(5),
+	}
+	seedMarketPosition(t, db, primeraPosicion)
+	seedMarketPosition(t, db, segundaPosicion)
+
+	primeraOferta := aRestingOrder(userID, primero, model.SideSell, model.CreditsFromUnits(2), 6)
+	primeraOferta.MarketMaker = true
+	primeraOferta = seedMarketOrder(t, db, primeraOferta)
+	segundaOferta := aRestingOrder(userID, segundo, model.SideSell, model.CreditsFromUnits(3), 5)
+	segundaOferta.MarketMaker = true
+	segundaOferta = seedMarketOrder(t, db, segundaOferta)
+
+	playerIDs := []int64{primero, segundo, sinEstado}
+
+	err := repo.WithPlayersLocked(t.Context(), playerIDs, func(ctx context.Context, session *repository.MarketSession) error {
+		posiciones, posicionesErr := session.LockPositions(ctx, userID, playerIDs)
+		if posicionesErr != nil {
+			return fmt.Errorf("LockPositions: %w", posicionesErr)
+		}
+		assertLockedPositions(t, posiciones, []model.Position{primeraPosicion, segundaPosicion}, sinEstado)
+
+		ofertas, ofertasErr := session.LiveMarketMakerOrders(ctx, playerIDs, model.SideSell)
+		if ofertasErr != nil {
+			return fmt.Errorf("LiveMarketMakerOrders: %w", ofertasErr)
+		}
+		assertLockedOrders(t, ofertas, []model.Order{primeraOferta, segundaOferta}, sinEstado)
+
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("WithPlayersLocked devolvió %v", err)
+	}
+}
+
+func assertLockedPositions(t *testing.T, posiciones map[int64]model.Position, esperadas []model.Position, ausente int64) {
+	t.Helper()
+
+	if len(posiciones) != len(esperadas) {
+		t.Errorf("LockPositions devolvió %d posiciones, se esperaban %d", len(posiciones), len(esperadas))
+	}
+	for _, esperada := range esperadas {
+		guardada, found := posiciones[esperada.PlayerID]
+		if !found {
+			t.Errorf("LockPositions no devolvió la posición del jugador %d", esperada.PlayerID)
+			continue
+		}
+		if guardada != esperada {
+			t.Errorf("la posición del jugador %d es %+v, se esperaba %+v", esperada.PlayerID, guardada, esperada)
+		}
+	}
+	if _, found := posiciones[ausente]; found {
+		t.Error("LockPositions devolvió una posición para un jugador sin posición")
+	}
+}
+
+func assertLockedOrders(t *testing.T, ofertas map[int64]model.Order, esperadas []model.Order, ausente int64) {
+	t.Helper()
+
+	if len(ofertas) != len(esperadas) {
+		t.Errorf("LiveMarketMakerOrders devolvió %d ofertas, se esperaban %d", len(ofertas), len(esperadas))
+	}
+	for _, esperada := range esperadas {
+		guardada, found := ofertas[esperada.PlayerID]
+		if !found {
+			t.Errorf("LiveMarketMakerOrders no devolvió la oferta del jugador %d", esperada.PlayerID)
+			continue
+		}
+		if guardada.ID != esperada.ID || guardada.Price != esperada.Price ||
+			guardada.Quantity != esperada.Quantity || !guardada.MarketMaker {
+			t.Errorf("la oferta del jugador %d es %+v, se esperaba %+v", esperada.PlayerID, guardada, esperada)
+		}
+	}
+	if _, found := ofertas[ausente]; found {
+		t.Error("LiveMarketMakerOrders devolvió una oferta para un jugador sin oferta")
+	}
+}
+
 func TestMarketRepositoryWithPlayersLockedSinJugadoresNoHaceNada(t *testing.T) {
 	db := startPostgres(t)
 	repo := newMarketRepository(db)

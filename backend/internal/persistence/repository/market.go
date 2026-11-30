@@ -216,6 +216,14 @@ func (s *MarketSession) LockPosition(ctx context.Context, userID, playerID int64
 	return s.positionDao.LockByUserAndPlayer(ctx, s.tx, userID, playerID)
 }
 
+func (s *MarketSession) LockPositions(ctx context.Context, userID int64, playerIDs []int64) (map[int64]model.Position, error) {
+	return s.positionDao.LockByUserAndPlayers(ctx, s.tx, userID, playerIDs)
+}
+
+func (s *MarketSession) LiveMarketMakerOrders(ctx context.Context, playerIDs []int64, side model.OrderSide) (map[int64]model.Order, error) {
+	return s.orderDao.LockLiveMarketMakerByPlayers(ctx, s.tx, playerIDs, side)
+}
+
 func (s *MarketSession) LockOppositeBook(ctx context.Context, playerID int64, incomingSide model.OrderSide) ([]model.Order, error) {
 	return s.orderDao.LockLiveBook(ctx, s.tx, playerID, model.OppositeSide(incomingSide))
 }

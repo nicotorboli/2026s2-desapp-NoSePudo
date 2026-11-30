@@ -403,6 +403,106 @@ func TestRecordScoreQuotesRepreciaTodasLasOfertasDelLote(t *testing.T) {
 	}
 }
 
+func TestRecordScoreQuotesSaltaAlJugadorSinPosicion(t *testing.T) {
+	fixture := newMarketFixture(t)
+	fixture.seedSuperuser(t)
+	primero := fixture.seedPlayer(t)
+
+	if err := fixture.marketMaker.Bootstrap(t.Context()); err != nil {
+		t.Fatalf("Bootstrap devolvió %v", err)
+	}
+
+	segundo := fixture.seedPlayer(t)
+
+	original, found := fixture.liveMarketMakerOrder(t, primero)
+	if !found {
+		t.Fatal("el creador de mercado no dejó una oferta viva para el jugador sembrado antes del bootstrap")
+	}
+
+	quotes := []service.ScoreQuote{
+		{Strategy: "rateada", PlayerID: primero, Score: 0.5},
+		{Strategy: "rateada", PlayerID: segundo, Score: 0.75},
+	}
+
+	if err := fixture.marketMaker.RecordScoreQuotes(t.Context(), quotes); err != nil {
+		t.Fatalf("RecordScoreQuotes con un jugador sin posición devolvió %v", err)
+	}
+
+	repreciada, found := fixture.liveMarketMakerOrder(t, primero)
+	if !found {
+		t.Fatal("el jugador con posición quedó sin oferta viva tras el lote")
+	}
+	if repreciada.ID == original.ID {
+		t.Error("la oferta vieja del jugador con posición sigue viva: tenía que cancelarse y reponerse")
+	}
+
+	expected := model.DefaultPricePolicy().Price(0.5)
+	if repreciada.Price != expected {
+		t.Errorf("la oferta del jugador con posición quedó a %d, se esperaba %d", repreciada.Price, expected)
+	}
+
+	if _, found := fixture.liveMarketMakerOrder(t, segundo); found {
+		t.Error("el jugador sin posición quedó con una oferta viva del creador de mercado")
+	}
+
+	if total := fixture.countQuotes(t, segundo); total != 1 {
+		t.Errorf("el jugador sin posición tiene %d cotizaciones, se esperaba solo la del lote", total)
+	}
+
+	var posiciones int
+	if err := fixture.db.QueryRowContext(t.Context(),
+		`SELECT COUNT(*) FROM user_positions WHERE player_id = $1`, segundo,
+	).Scan(&posiciones); err != nil {
+		t.Fatalf("no se pudieron contar las posiciones del jugador sin bootstrap: %v", err)
+	}
+	if posiciones != 0 {
+		t.Errorf("el jugador sin bootstrap tiene %d posiciones, se esperaba ninguna", posiciones)
+	}
+}
+
+func TestRecordScoreQuotesReponeElInventarioSinOfertaViva(t *testing.T) {
+	fixture := newMarketFixture(t)
+	superuser := fixture.seedSuperuser(t)
+	playerID := fixture.seedPlayer(t)
+
+	fixture.seedPosition(t, superuser, playerID, 7, 0)
+
+	score := 0.5
+	quotes := []service.ScoreQuote{{Strategy: "rateada", PlayerID: playerID, Score: score}}
+
+	if err := fixture.marketMaker.RecordScoreQuotes(t.Context(), quotes); err != nil {
+		t.Fatalf("RecordScoreQuotes con inventario sin oferta viva devolvió %v", err)
+	}
+
+	order, found := fixture.liveMarketMakerOrder(t, playerID)
+	if !found {
+		t.Fatal("el inventario disponible quedó sin oferta viva: tenía que reponerse al precio nuevo")
+	}
+	if order.Side != model.SideSell {
+		t.Errorf("la oferta repuesta es %s, se esperaba SELL", order.Side)
+	}
+
+	expected := model.DefaultPricePolicy().Price(score)
+	if order.Price != expected {
+		t.Errorf("la oferta repuesta quedó a %d, se esperaba %d", order.Price, expected)
+	}
+	if order.Quantity != 7 {
+		t.Errorf("la oferta repuesta es por %d tokens, se esperaban los 7 disponibles", order.Quantity)
+	}
+
+	position := fixture.position(t, superuser, playerID)
+	if position.AvailableQuantity != 0 {
+		t.Errorf("la posición quedó con %d tokens libres, se esperaba cero", position.AvailableQuantity)
+	}
+	if position.ReservedQuantity != 7 {
+		t.Errorf("la posición quedó con %d tokens reservados, se esperaban 7", position.ReservedQuantity)
+	}
+
+	if total := fixture.countQuotes(t, playerID); total != 1 {
+		t.Errorf("hay %d cotizaciones, se esperaba solo la del lote", total)
+	}
+}
+
 func TestRecordScoreQuotesConLoteVacioNoHaceNada(t *testing.T) {
 	fixture := newMarketFixture(t)
 	superuser := fixture.seedSuperuser(t)

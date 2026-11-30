@@ -6,8 +6,12 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/lib/pq"
+
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/model"
 )
+
+var errLiveMarketMakerOrderDuplicated = errors.New("el índice único parcial permite una sola oferta viva del creador de mercado por jugador y lado")
 
 type OrderSql struct {
 	Db *sql.DB
@@ -147,6 +151,45 @@ func (dao *OrderSql) GetLiveMarketMaker(ctx context.Context, tx *sql.Tx, playerI
 	}
 
 	return scanOrder(querier.QueryRowContext(ctx, query, playerID, string(side)))
+}
+
+func (dao *OrderSql) LockLiveMarketMakerByPlayers(ctx context.Context, tx *sql.Tx, playerIDs []int64, side model.OrderSide) (map[int64]model.Order, error) {
+	const query = `
+		SELECT id, user_id, player_id, side, time_in_force, status, price,
+			quantity, executed_quantity, market_maker, created_at, updated_at
+		FROM market_orders
+		WHERE player_id = ANY($1) AND side = $2 AND market_maker
+		  AND status IN ('PENDING', 'PARTIALLY_FILLED')
+		ORDER BY player_id, id
+		FOR UPDATE`
+
+	if tx == nil {
+		return nil, errLockNeedsTransaction
+	}
+
+	ordersByPlayer := make(map[int64]model.Order, len(playerIDs))
+	if len(playerIDs) == 0 {
+		return ordersByPlayer, nil
+	}
+
+	rows, err := tx.QueryContext(ctx, query, pq.Array(playerIDs), string(side))
+	if err != nil {
+		return nil, fmt.Errorf("bloquear las ofertas del creador de mercado: %w", err)
+	}
+
+	orders, err := collectOrders(rows)
+	if err != nil {
+		return nil, err
+	}
+
+	for _, order := range orders {
+		if _, exists := ordersByPlayer[order.PlayerID]; exists {
+			return nil, fmt.Errorf("hay más de una oferta viva del creador de mercado para el jugador %d: %w", order.PlayerID, errLiveMarketMakerOrderDuplicated)
+		}
+		ordersByPlayer[order.PlayerID] = order
+	}
+
+	return ordersByPlayer, nil
 }
 
 func collectOrders(rows *sql.Rows) ([]model.Order, error) {

@@ -2,6 +2,7 @@ package dao_test
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/model"
@@ -96,6 +97,139 @@ func TestPositionSqlLockByUserAndPlayerSinPosicion(t *testing.T) {
 	_, err := positionDao.LockByUserAndPlayer(t.Context(), tx, seedUser(t, db), seedPlayer(t, db))
 	if !errors.Is(err, model.ErrPositionNotFound) {
 		t.Errorf("LockByUserAndPlayer devolvió %v, se esperaba ErrPositionNotFound", err)
+	}
+}
+
+func TestPositionSqlLockByUserAndPlayersDevuelveLasPosiciones(t *testing.T) {
+	db := startPostgres(t)
+	positionDao := dao.NewPositionDao(db)
+	userID := seedUser(t, db)
+	esperadas := make(map[int64]model.Position, 3)
+
+	for i := 0; i < 3; i++ {
+		numero := int64(i + 1)
+		position := model.Position{
+			UserID:            userID,
+			PlayerID:          seedPlayer(t, db),
+			AvailableQuantity: numero * 10,
+			ReservedQuantity:  numero,
+			CostBasis:         model.CreditsFromUnits(numero * 100),
+		}
+		if _, err := positionDao.InsertIfAbsent(t.Context(), nil, position); err != nil {
+			t.Fatalf("InsertIfAbsent devolvió %v", err)
+		}
+		esperadas[position.PlayerID] = position
+	}
+
+	playerIDs := make([]int64, 0, len(esperadas))
+	for playerID := range esperadas {
+		playerIDs = append(playerIDs, playerID)
+	}
+
+	if _, err := positionDao.InsertIfAbsent(t.Context(), nil, model.Position{
+		UserID:            seedUser(t, db),
+		PlayerID:          playerIDs[0],
+		AvailableQuantity: 99,
+	}); err != nil {
+		t.Fatalf("InsertIfAbsent del otro usuario devolvió %v", err)
+	}
+
+	tx := beginTx(t, db)
+	positions, err := positionDao.LockByUserAndPlayers(t.Context(), tx, userID, playerIDs)
+	if err != nil {
+		t.Fatalf("LockByUserAndPlayers devolvió %v", err)
+	}
+	if len(positions) != len(esperadas) {
+		t.Fatalf("LockByUserAndPlayers devolvió %d posiciones, se esperaban %d", len(positions), len(esperadas))
+	}
+	for playerID, esperada := range esperadas {
+		obtenida, ok := positions[playerID]
+		if !ok {
+			t.Errorf("faltó la posición del jugador %d", playerID)
+			continue
+		}
+		if obtenida != esperada {
+			t.Errorf("la posición del jugador %d es %+v, se esperaba %+v", playerID, obtenida, esperada)
+		}
+	}
+}
+
+func TestPositionSqlLockByUserAndPlayersOmiteLasAusentes(t *testing.T) {
+	db := startPostgres(t)
+	positionDao := dao.NewPositionDao(db)
+	userID := seedUser(t, db)
+	conPosicion := []model.Position{
+		{UserID: userID, PlayerID: seedPlayer(t, db), AvailableQuantity: 8, ReservedQuantity: 2, CostBasis: model.CreditsFromUnits(90)},
+		{UserID: userID, PlayerID: seedPlayer(t, db), AvailableQuantity: 5, ReservedQuantity: 1, CostBasis: model.CreditsFromUnits(40)},
+	}
+	sinPosicion := []int64{seedPlayer(t, db), seedPlayer(t, db)}
+
+	for _, position := range conPosicion {
+		if _, err := positionDao.InsertIfAbsent(t.Context(), nil, position); err != nil {
+			t.Fatalf("InsertIfAbsent devolvió %v", err)
+		}
+	}
+
+	playerIDs := make([]int64, 0, len(conPosicion)+len(sinPosicion))
+	for _, position := range conPosicion {
+		playerIDs = append(playerIDs, position.PlayerID)
+	}
+	playerIDs = append(playerIDs, sinPosicion...)
+
+	tx := beginTx(t, db)
+	positions, err := positionDao.LockByUserAndPlayers(t.Context(), tx, userID, playerIDs)
+	if err != nil {
+		t.Fatalf("LockByUserAndPlayers devolvió %v", err)
+	}
+	if len(positions) != len(conPosicion) {
+		t.Fatalf("LockByUserAndPlayers devolvió %d posiciones, se esperaban %d", len(positions), len(conPosicion))
+	}
+	for _, esperada := range conPosicion {
+		obtenida, ok := positions[esperada.PlayerID]
+		if !ok {
+			t.Errorf("faltó la posición del jugador %d", esperada.PlayerID)
+			continue
+		}
+		if obtenida != esperada {
+			t.Errorf("la posición del jugador %d es %+v, se esperaba %+v", esperada.PlayerID, obtenida, esperada)
+		}
+	}
+	for _, playerID := range sinPosicion {
+		if _, ok := positions[playerID]; ok {
+			t.Errorf("LockByUserAndPlayers devolvió una posición inexistente del jugador %d", playerID)
+		}
+	}
+}
+
+func TestPositionSqlLockByUserAndPlayersSinJugadoresDevuelveVacio(t *testing.T) {
+	db := startPostgres(t)
+	positionDao := dao.NewPositionDao(db)
+	userID := seedUser(t, db)
+
+	for _, playerIDs := range [][]int64{nil, {}} {
+		tx := beginTx(t, db)
+		positions, err := positionDao.LockByUserAndPlayers(t.Context(), tx, userID, playerIDs)
+		if err != nil {
+			t.Fatalf("LockByUserAndPlayers devolvió %v", err)
+		}
+		if positions == nil {
+			t.Fatal("LockByUserAndPlayers devolvió un mapa nil")
+		}
+		if len(positions) != 0 {
+			t.Errorf("LockByUserAndPlayers devolvió %+v, se esperaba vacío", positions)
+		}
+	}
+}
+
+func TestPositionSqlLockByUserAndPlayersSinTransaccionEsRechazado(t *testing.T) {
+	positionDao := dao.NewPositionDao(nil)
+
+	_, err := positionDao.LockByUserAndPlayers(t.Context(), nil, 1, []int64{1})
+	if err == nil {
+		t.Fatal("LockByUserAndPlayers sin transacción devolvió nil")
+	}
+	if !strings.Contains(err.Error(), "transacción") {
+		t.Errorf("LockByUserAndPlayers devolvió %v, se esperaba un error de transacción", err)
 	}
 }
 

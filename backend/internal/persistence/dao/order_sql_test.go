@@ -3,6 +3,7 @@ package dao_test
 import (
 	"database/sql"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/model"
@@ -242,5 +243,124 @@ func TestOrderSqlGetLiveMarketMakerSinOfertaViva(t *testing.T) {
 	_, err := orderDao.GetLiveMarketMaker(t.Context(), nil, seedPlayer(t, db), model.SideSell)
 	if !errors.Is(err, model.ErrOrderNotFound) {
 		t.Errorf("GetLiveMarketMaker devolvió %v, se esperaba ErrOrderNotFound", err)
+	}
+}
+
+func TestOrderSqlLockLiveMarketMakerByPlayersDevuelveUnaOfertaPorJugador(t *testing.T) {
+	db := startPostgres(t)
+	orderDao := dao.NewOrderDao(db)
+	creador := seedUser(t, db)
+	primerJugador := seedPlayer(t, db)
+	segundoJugador := seedPlayer(t, db)
+	tercerJugador := seedPlayer(t, db)
+
+	pendiente := nuevaOrden(creador, primerJugador, model.SideSell, model.CreditsFromUnits(3), 10)
+	pendiente.MarketMaker = true
+	ordenPendiente := insertarOrden(t, orderDao, nil, pendiente)
+
+	parcial := nuevaOrden(creador, segundoJugador, model.SideSell, model.CreditsFromUnits(2), 8)
+	parcial.MarketMaker = true
+	parcial.ExecutedQuantity = 3
+	parcial.Status = model.StatusPartiallyFilled
+	ordenParcial := insertarOrden(t, orderDao, nil, parcial)
+
+	otra := nuevaOrden(creador, tercerJugador, model.SideSell, model.CreditsFromUnits(1), 4)
+	otra.MarketMaker = true
+	ordenOtra := insertarOrden(t, orderDao, nil, otra)
+
+	tx := beginTx(t, db)
+	ofertas, err := orderDao.LockLiveMarketMakerByPlayers(t.Context(), tx,
+		[]int64{primerJugador, segundoJugador, tercerJugador}, model.SideSell)
+	if err != nil {
+		t.Fatalf("LockLiveMarketMakerByPlayers devolvió %v", err)
+	}
+	if len(ofertas) != 3 {
+		t.Fatalf("se trajeron %d ofertas, se esperaban 3", len(ofertas))
+	}
+
+	casos := []struct {
+		order    model.Order
+		playerID int64
+	}{
+		{order: ordenPendiente, playerID: primerJugador},
+		{order: ordenParcial, playerID: segundoJugador},
+		{order: ordenOtra, playerID: tercerJugador},
+	}
+	for _, caso := range casos {
+		obtenida, existe := ofertas[caso.playerID]
+		if !existe {
+			t.Fatalf("falta la oferta del jugador %d", caso.playerID)
+		}
+		if obtenida.ID != caso.order.ID || obtenida.Price != caso.order.Price ||
+			obtenida.Quantity != caso.order.Quantity || obtenida.ExecutedQuantity != caso.order.ExecutedQuantity ||
+			!obtenida.MarketMaker {
+			t.Errorf("la oferta del jugador %d es %+v, se esperaba %+v", caso.playerID, obtenida, caso.order)
+		}
+	}
+}
+
+func TestOrderSqlLockLiveMarketMakerByPlayersIgnoraLasQueNoCalifican(t *testing.T) {
+	db := startPostgres(t)
+	orderDao := dao.NewOrderDao(db)
+	creador := seedUser(t, db)
+	jugador := seedPlayer(t, db)
+
+	cancelada := nuevaOrden(creador, jugador, model.SideSell, model.CreditsFromUnits(1), 5)
+	cancelada.MarketMaker = true
+	cancelada.Status = model.StatusCancelled
+	insertarOrden(t, orderDao, nil, cancelada)
+
+	insertarOrden(t, orderDao, nil, nuevaOrden(seedUser(t, db), jugador, model.SideSell, model.CreditsFromUnits(2), 5))
+
+	compra := nuevaOrden(creador, jugador, model.SideBuy, model.CreditsFromUnits(1), 100)
+	compra.MarketMaker = true
+	insertarOrden(t, orderDao, nil, compra)
+
+	viva := nuevaOrden(creador, jugador, model.SideSell, model.CreditsFromUnits(3), 10)
+	viva.MarketMaker = true
+	ordenViva := insertarOrden(t, orderDao, nil, viva)
+
+	tx := beginTx(t, db)
+	ofertas, err := orderDao.LockLiveMarketMakerByPlayers(t.Context(), tx, []int64{jugador}, model.SideSell)
+	if err != nil {
+		t.Fatalf("LockLiveMarketMakerByPlayers devolvió %v", err)
+	}
+	if len(ofertas) != 1 {
+		t.Errorf("se trajeron %d ofertas, se esperaba sólo la viva del creador de mercado", len(ofertas))
+	}
+	obtenida, existe := ofertas[jugador]
+	if !existe || obtenida.ID != ordenViva.ID {
+		t.Errorf("se trajo %+v, se esperaba la orden %d", ofertas, ordenViva.ID)
+	}
+}
+
+func TestOrderSqlLockLiveMarketMakerByPlayersSinJugadoresDevuelveMapaVacio(t *testing.T) {
+	db := startPostgres(t)
+	orderDao := dao.NewOrderDao(db)
+	tx := beginTx(t, db)
+
+	for _, ids := range [][]int64{nil, {}} {
+		ofertas, err := orderDao.LockLiveMarketMakerByPlayers(t.Context(), tx, ids, model.SideSell)
+		if err != nil {
+			t.Fatalf("LockLiveMarketMakerByPlayers con %v devolvió %v", ids, err)
+		}
+		if ofertas == nil {
+			t.Fatalf("LockLiveMarketMakerByPlayers con %v devolvió un mapa nil", ids)
+		}
+		if len(ofertas) != 0 {
+			t.Errorf("LockLiveMarketMakerByPlayers con %v devolvió %+v, se esperaba vacío", ids, ofertas)
+		}
+	}
+}
+
+func TestOrderSqlLockLiveMarketMakerByPlayersSinTransaccionEsRechazado(t *testing.T) {
+	orderDao := dao.NewOrderDao(nil)
+
+	_, err := orderDao.LockLiveMarketMakerByPlayers(t.Context(), nil, []int64{1}, model.SideSell)
+	if err == nil {
+		t.Fatal("LockLiveMarketMakerByPlayers sin transacción devolvió nil")
+	}
+	if !strings.Contains(err.Error(), "transacción") {
+		t.Errorf("LockLiveMarketMakerByPlayers sin transacción devolvió %v", err)
 	}
 }
