@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/model"
@@ -30,6 +31,13 @@ type ActivateStrategyRequest struct {
 
 type SetLeagueCoefficientRequest struct {
 	Coefficient float64 `json:"coefficient"`
+}
+
+func (r *SetLeagueCoefficientRequest) Validate() error {
+	if r.Coefficient <= 0 {
+		return fmt.Errorf("field %q must be positive", "coefficient")
+	}
+	return nil
 }
 
 func LeagueCoefficientDesdeModelo(c model.LeagueCoefficient) LeagueCoefficientResponse {

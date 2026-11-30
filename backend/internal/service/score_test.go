@@ -1,6 +1,7 @@
 package service_test
 
 import (
+	"context"
 	"database/sql"
 	"errors"
 	"io"
@@ -36,7 +37,7 @@ func newScoreServiceQuoteFixture(t *testing.T) scoreServiceFixture {
 	return newScoreServiceFixtureWith(t, true)
 }
 
-func newScoreServiceFixtureWith(t *testing.T, withQuotes bool) scoreServiceFixture {
+func newScoreServiceFixtureWith(t *testing.T, withQuotes bool, extra ...service.ScoreOption) scoreServiceFixture {
 	t.Helper()
 	db := startStatisticsPostgres(t)
 	daos := dao.NewContainer(db)
@@ -66,13 +67,14 @@ func newScoreServiceFixtureWith(t *testing.T, withQuotes bool) scoreServiceFixtu
 
 	marketMaker := service.NewMarketMakerService(repos.Market, time.Now)
 
-	options := make([]service.ScoreOption, 0, 2)
+	options := make([]service.ScoreOption, 0, 2+len(extra))
 	if withQuotes {
 		options = append(options,
 			service.WithScoreQuoteReader(repos.Market),
 			service.WithScoreQuoteWriter(marketMaker),
 		)
 	}
+	options = append(options, extra...)
 
 	svc := service.NewScoreService(
 		registry,
@@ -93,6 +95,11 @@ func newScoreServiceFixtureWith(t *testing.T, withQuotes bool) scoreServiceFixtu
 		db:          db,
 		actorID:     user.ID,
 	}
+}
+
+func newScoreServiceFixtureWithQuoteWriter(t *testing.T, writer service.QuoteWriter) scoreServiceFixture {
+	t.Helper()
+	return newScoreServiceFixtureWith(t, false, service.WithScoreQuoteWriter(writer))
 }
 
 func (f scoreServiceFixture) seedRatedPlayer(t *testing.T, name string, rating float64) int64 {
@@ -116,6 +123,21 @@ func (f scoreServiceFixture) seedRatedPlayerAt(t *testing.T, name, position stri
 		 VALUES ($1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, $2)`,
 		playerID, rating); err != nil {
 		t.Fatalf("no se pudo sembrar estadísticas: %v", err)
+	}
+
+	return playerID
+}
+
+func (f scoreServiceFixture) seedPlayerWithoutStatistics(t *testing.T, name string) int64 {
+	t.Helper()
+	serviceSeedSeq++
+
+	var playerID int64
+	if err := f.db.QueryRowContext(t.Context(),
+		`INSERT INTO players (external_id, name, club_name, league_name, league_code, position)
+		 VALUES ($1, $2, 'Arsenal', 'Premier League', 'PL', 'Midfielder') RETURNING id`,
+		serviceSeedSeq, name).Scan(&playerID); err != nil {
+		t.Fatalf("no se pudo sembrar un jugador sin estadísticas: %v", err)
 	}
 
 	return playerID
@@ -527,6 +549,188 @@ func TestScoreServiceListRankingIncluyeElPrecio(t *testing.T) {
 		}
 		if item.Price != nil {
 			t.Errorf("el jugador sin cotización trae precio %q", *item.Price)
+		}
+	}
+}
+
+type recordingQuoteWriter struct {
+	calls  [][]service.ScoreQuote
+	single []service.ScoreQuote
+}
+
+func (w *recordingQuoteWriter) RecordScoreQuote(_ context.Context, playerID int64, score float64, scoreID *int64, strategyName string) error {
+	w.single = append(w.single, service.ScoreQuote{
+		ScoreID:  scoreID,
+		Strategy: strategyName,
+		PlayerID: playerID,
+		Score:    score,
+	})
+	return nil
+}
+
+func (w *recordingQuoteWriter) RecordScoreQuotes(_ context.Context, quotes []service.ScoreQuote) error {
+	w.calls = append(w.calls, append([]service.ScoreQuote(nil), quotes...))
+	return nil
+}
+
+func (w *recordingQuoteWriter) reset() {
+	w.calls = nil
+	w.single = nil
+}
+
+func TestScoreServiceSetLeagueCoefficientRefrescaLasCotizaciones(t *testing.T) {
+	f := newScoreServiceQuoteFixture(t)
+	playerID := f.seedRatedPlayerAt(t, "Coeficiente", "Midfielder", 8.0)
+
+	if err := f.svc.ActivateStrategy(t.Context(), testStrategyID, f.actorID); err != nil {
+		t.Fatalf("ActivateStrategy devolvió error: %v", err)
+	}
+
+	score, err := f.svc.GetScore(t.Context(), playerID)
+	if err != nil {
+		t.Fatalf("GetScore devolvió error: %v", err)
+	}
+
+	if setErr := f.svc.SetLeagueCoefficient(t.Context(), "PL", 0.5, f.actorID); setErr != nil {
+		t.Fatalf("SetLeagueCoefficient devolvió error: %v", setErr)
+	}
+
+	quotes, err := f.repos.Market.QuoteHistory(t.Context(), playerID)
+	if err != nil {
+		t.Fatalf("QuoteHistory devolvió error: %v", err)
+	}
+	if len(quotes) != 2 {
+		t.Fatalf("se registraron %d cotizaciones, se esperaban 2", len(quotes))
+	}
+	if quotes[0].ScoreID != nil {
+		t.Error("la cotización actualizada no debería quedar ligada a un score")
+	}
+	if quotes[1].ScoreID == nil {
+		t.Error("la cotización original debería quedar ligada al score")
+	}
+
+	expected := model.DefaultPricePolicy().Price(score.Percentile * 0.5 * model.PositionDiscount("Midfielder"))
+	if quotes[0].Price != expected {
+		t.Errorf("el precio actualizado es %d, se esperaba %d", quotes[0].Price, expected)
+	}
+	if quotes[0].Strategy != "test-rating" {
+		t.Errorf("la estrategia es %q, se esperaba test-rating", quotes[0].Strategy)
+	}
+}
+
+func TestScoreServiceSetLeagueCoefficientSinEstrategiaActivaNoCotiza(t *testing.T) {
+	f := newScoreServiceQuoteFixture(t)
+	playerID := f.seedRatedPlayer(t, "SinEstrategia", 8.0)
+
+	if err := f.svc.SetLeagueCoefficient(t.Context(), "PL", 0.8, f.actorID); err != nil {
+		t.Fatalf("SetLeagueCoefficient devolvió error: %v", err)
+	}
+
+	quotes, err := f.repos.Market.QuoteHistory(t.Context(), playerID)
+	if err != nil {
+		t.Fatalf("QuoteHistory devolvió error: %v", err)
+	}
+	if len(quotes) != 0 {
+		t.Errorf("se registraron %d cotizaciones sin estrategia activa, se esperaba ninguna", len(quotes))
+	}
+
+	coefficient, found, err := f.svc.GetLeagueCoefficient(t.Context(), "PL")
+	if err != nil {
+		t.Fatalf("GetLeagueCoefficient devolvió error: %v", err)
+	}
+	if !found || coefficient.Coefficient != 0.8 {
+		t.Errorf("coeficiente = %v (found=%v), se esperaba 0.8", coefficient.Coefficient, found)
+	}
+}
+
+func TestScoreServiceSetLeagueCoefficientSinEscritorNoFalla(t *testing.T) {
+	f := newScoreServiceFixture(t)
+
+	if err := f.svc.SetLeagueCoefficient(t.Context(), "PL", 0.5, f.actorID); err != nil {
+		t.Fatalf("SetLeagueCoefficient devolvió error: %v", err)
+	}
+
+	coefficient, found, err := f.svc.GetLeagueCoefficient(t.Context(), "PL")
+	if err != nil {
+		t.Fatalf("GetLeagueCoefficient devolvió error: %v", err)
+	}
+	if !found || coefficient.Coefficient != 0.5 {
+		t.Errorf("coeficiente = %v (found=%v), se esperaba 0.5", coefficient.Coefficient, found)
+	}
+}
+
+func TestScoreServiceSetLeagueCoefficientUsaElEscritorPorLotes(t *testing.T) {
+	writer := &recordingQuoteWriter{}
+	f := newScoreServiceFixtureWithQuoteWriter(t, writer)
+	alto := f.seedRatedPlayer(t, "Alto", 8.0)
+	bajo := f.seedRatedPlayer(t, "Bajo", 6.0)
+	f.seedPlayerWithoutStatistics(t, "SinEstadisticas")
+
+	if err := f.svc.ActivateStrategy(t.Context(), testStrategyID, f.actorID); err != nil {
+		t.Fatalf("ActivateStrategy devolvió error: %v", err)
+	}
+
+	writer.reset()
+
+	if err := f.svc.SetLeagueCoefficient(t.Context(), "PL", 0.5, f.actorID); err != nil {
+		t.Fatalf("SetLeagueCoefficient devolvió error: %v", err)
+	}
+
+	calls := writer.calls
+	if len(calls) != 1 {
+		t.Fatalf("RecordScoreQuotes se llamó %d veces, se esperaba 1", len(calls))
+	}
+	if len(calls[0]) != 2 {
+		t.Fatalf("se cotizaron %d jugadores, se esperaban 2", len(calls[0]))
+	}
+	if len(writer.single) != 0 {
+		t.Errorf("se llamó %d veces a RecordScoreQuote individual, se esperaba ninguna", len(writer.single))
+	}
+
+	quoted := make(map[int64]service.ScoreQuote, len(calls[0]))
+	for _, quote := range calls[0] {
+		quoted[quote.PlayerID] = quote
+	}
+	for _, playerID := range []int64{alto, bajo} {
+		quote, ok := quoted[playerID]
+		if !ok {
+			t.Fatalf("el jugador %d no fue cotizado", playerID)
+		}
+		if quote.ScoreID != nil {
+			t.Errorf("la cotización del jugador %d no debería quedar ligada a un score", playerID)
+		}
+		if quote.Strategy != "test-rating" {
+			t.Errorf("la estrategia del jugador %d es %q, se esperaba test-rating", playerID, quote.Strategy)
+		}
+	}
+}
+
+func TestScoreServiceActivateStrategyUsaElEscritorPorLotes(t *testing.T) {
+	writer := &recordingQuoteWriter{}
+	f := newScoreServiceFixtureWithQuoteWriter(t, writer)
+	f.seedRatedPlayer(t, "Uno", 8.0)
+	f.seedRatedPlayer(t, "Dos", 6.0)
+
+	if err := f.svc.ActivateStrategy(t.Context(), testStrategyID, f.actorID); err != nil {
+		t.Fatalf("ActivateStrategy devolvió error: %v", err)
+	}
+
+	calls := writer.calls
+	if len(calls) != 1 {
+		t.Fatalf("RecordScoreQuotes se llamó %d veces, se esperaba 1", len(calls))
+	}
+	if len(calls[0]) != 2 {
+		t.Fatalf("se cotizaron %d scores, se esperaban 2", len(calls[0]))
+	}
+	if len(writer.single) != 0 {
+		t.Errorf("se llamó %d veces a RecordScoreQuote individual, se esperaba ninguna", len(writer.single))
+	}
+	for _, quote := range calls[0] {
+		if quote.ScoreID == nil {
+			t.Errorf("la cotización del jugador %d no quedó ligada al score", quote.PlayerID)
+		}
+		if quote.Strategy != "test-rating" {
+			t.Errorf("la estrategia del jugador %d es %q, se esperaba test-rating", quote.PlayerID, quote.Strategy)
 		}
 	}
 }

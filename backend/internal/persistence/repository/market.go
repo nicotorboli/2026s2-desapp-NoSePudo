@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"slices"
 
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/model"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/persistence/dao"
@@ -106,6 +107,68 @@ func (r *MarketRepository) WithPlayerLocked(ctx context.Context, playerID int64,
 	return nil
 }
 
+func (r *MarketRepository) WithPlayersLocked(ctx context.Context, playerIDs []int64, operation MarketOperation) error {
+	if len(playerIDs) == 0 {
+		return nil
+	}
+	if r.db == nil {
+		return fmt.Errorf("database connection is nil")
+	}
+
+	ids := make([]int64, 0, len(playerIDs))
+	seen := make(map[int64]struct{}, len(playerIDs))
+	for _, id := range playerIDs {
+		if _, found := seen[id]; found {
+			continue
+		}
+		seen[id] = struct{}{}
+		ids = append(ids, id)
+	}
+	slices.Sort(ids)
+
+	tx, err := r.db.BeginTx(ctx, nil)
+	if err != nil {
+		return fmt.Errorf("abrir la transacción del mercado: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	locked, lockErr := r.playerDao.LockPlayers(ctx, tx, ids)
+	if lockErr != nil {
+		return lockErr
+	}
+
+	for _, id := range ids {
+		active, found := locked[id]
+		if !found {
+			return ErrNotFound
+		}
+		if !active {
+			return ErrPlayerInactive
+		}
+	}
+
+	session := &MarketSession{
+		tx:          tx,
+		accountDao:  r.accountDao,
+		positionDao: r.positionDao,
+		orderDao:    r.orderDao,
+		tradeDao:    r.tradeDao,
+		ledgerDao:   r.ledgerDao,
+		quoteDao:    r.quoteDao,
+		auditDao:    r.auditDao,
+	}
+
+	if operationErr := operation(ctx, session); operationErr != nil {
+		return operationErr
+	}
+
+	if commitErr := tx.Commit(); commitErr != nil {
+		return fmt.Errorf("confirmar la transacción del mercado: %w", commitErr)
+	}
+
+	return nil
+}
+
 func (r *MarketRepository) ActivePlayerIDs(ctx context.Context) ([]int64, error) {
 	return r.playerDao.ListActiveIDs(ctx)
 }
@@ -167,6 +230,10 @@ func (s *MarketSession) InsertInitialQuote(ctx context.Context, playerID int64, 
 
 func (s *MarketSession) RecordQuote(ctx context.Context, quote model.PlayerQuote) (model.PlayerQuote, error) {
 	return s.quoteDao.Insert(ctx, s.tx, quote)
+}
+
+func (s *MarketSession) RecordQuotes(ctx context.Context, quotes []model.PlayerQuote) error {
+	return s.quoteDao.InsertMany(ctx, s.tx, quotes)
 }
 
 func (s *MarketSession) CreatePositionIfAbsent(ctx context.Context, position model.Position) (bool, error) {

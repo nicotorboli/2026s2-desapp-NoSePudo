@@ -148,15 +148,17 @@ Owning package: `model` for scoring math; `internal/service` for activation and 
   (`db/init.sql:126-137`). Recalculation skips a score that already exists
   (`service/score.go:329-335`).
 - Activation appends a row and immediately recalculates every player with the new strategy
-  (`service/score.go:139-154`). The default strategy is 1 and is activated only when no activation
-  exists (`service/score.go:22-24`, `service/score.go:159-169`).
+  (`service/score.go:142-157`). The default strategy is 1 and is activated only when no activation
+  exists (`service/score.go:22-24`, `service/score.go:162-172`).
 - League coefficients are append-only rows with an effective timestamp
   (`db/init.sql:143-152`). They are applied on read, with `1.0` when no row exists
-  (`service/score.go:265-275`). The exposed score is `percentile * coefficient`, then multiplied
-  by the position discount (`dto/score.go:20-30`, `service/score.go:233-236`).
-- Quote prices use a base of 1 credit plus `round(score * 100)` credits, floored at the base
-  (`model/player_price.go:5-29`). Recalculation prices from
-  `percentile * coefficient * positionDiscount` (`service/score.go:398`).
+  (`service/score.go:331-341`). The exposed score is `percentile * coefficient`, then multiplied
+  by the position discount (`dto/score.go:20-30`, `service/score.go:299-301`).
+- Quote prices are whole credits: a base of 1 credit plus `round(score * 100)` whole credits,
+  floored at the base (`model/player_price.go:5-30`). Recalculation prices from
+  `percentile * coefficient * positionDiscount` (`service/score.go:466`). Setting a league
+  coefficient stores it and refreshes that league's quotes and market-maker sell orders
+  (`service/score.go:174-187`) without recalculating scores.
 
 Invariants: at most one initial quote per player; a score is unique per statistics row and
 strategy; percentile stays in `[0,1]`; a missing coefficient means `1.0`, never an error.

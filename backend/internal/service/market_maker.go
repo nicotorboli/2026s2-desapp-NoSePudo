@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"sort"
 	"time"
 
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/model"
@@ -18,6 +19,15 @@ const (
 	marketMakerActor  = "market-maker"
 	scoreQuoteVersion = "1"
 )
+
+const quoteRefreshBatchSize = 500
+
+type ScoreQuote struct {
+	ScoreID  *int64
+	Strategy string
+	PlayerID int64
+	Score    float64
+}
 
 type MarketMakerService struct {
 	market *repository.MarketRepository
@@ -137,13 +147,65 @@ func (s *MarketMakerService) RecordQuote(ctx context.Context, playerID int64, pr
 }
 
 func (s *MarketMakerService) RecordScoreQuote(ctx context.Context, playerID int64, score float64, scoreID *int64, strategyName string) error {
-	return s.recordQuote(ctx, model.PlayerQuote{
-		ScoreID:         scoreID,
-		CreatedAt:       s.now(),
-		Strategy:        strategyName,
-		StrategyVersion: scoreQuoteVersion,
-		PlayerID:        playerID,
-		Price:           model.DefaultPricePolicy().Price(score),
+	return s.RecordScoreQuotes(ctx, []ScoreQuote{{ScoreID: scoreID, Strategy: strategyName, PlayerID: playerID, Score: score}})
+}
+
+func (s *MarketMakerService) RecordScoreQuotes(ctx context.Context, quotes []ScoreQuote) error {
+	if len(quotes) == 0 {
+		return nil
+	}
+
+	superuser, err := s.market.MarketMaker(ctx)
+	if err != nil {
+		return fmt.Errorf("el creador de mercado necesita un superusuario: %w", err)
+	}
+
+	for start := 0; start < len(quotes); start += quoteRefreshBatchSize {
+		end := start + quoteRefreshBatchSize
+		if end > len(quotes) {
+			end = len(quotes)
+		}
+
+		chunk := make([]ScoreQuote, end-start)
+		copy(chunk, quotes[start:end])
+		sort.Slice(chunk, func(i, j int) bool { return chunk[i].PlayerID < chunk[j].PlayerID })
+
+		if err := s.recordScoreQuotesChunk(ctx, superuser.ID, chunk); err != nil {
+			return fmt.Errorf("registrar las cotizaciones: %w", err)
+		}
+	}
+
+	return nil
+}
+
+func (s *MarketMakerService) recordScoreQuotesChunk(ctx context.Context, superuserID int64, chunk []ScoreQuote) error {
+	policy := model.DefaultPricePolicy()
+	ids := make([]int64, len(chunk))
+	batch := make([]model.PlayerQuote, len(chunk))
+	for i, quote := range chunk {
+		ids[i] = quote.PlayerID
+		batch[i] = model.PlayerQuote{
+			CreatedAt:       s.now(),
+			ScoreID:         quote.ScoreID,
+			Strategy:        quote.Strategy,
+			StrategyVersion: scoreQuoteVersion,
+			PlayerID:        quote.PlayerID,
+			Price:           policy.Price(quote.Score),
+		}
+	}
+
+	return s.market.WithPlayersLocked(ctx, ids, func(ctx context.Context, session *repository.MarketSession) error {
+		if err := session.RecordQuotes(ctx, batch); err != nil {
+			return err
+		}
+
+		for _, quote := range batch {
+			if err := s.repriceInventory(ctx, session, superuserID, quote.PlayerID, quote.Price); err != nil {
+				return fmt.Errorf("repreciar al jugador %d: %w", quote.PlayerID, err)
+			}
+		}
+
+		return nil
 	})
 }
 

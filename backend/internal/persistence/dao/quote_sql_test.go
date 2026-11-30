@@ -289,3 +289,127 @@ func TestQuoteSqlListByPlayerSinCotizacionesDevuelveVacio(t *testing.T) {
 		t.Errorf("ListByPlayer devolvió %d cotizaciones, se esperaba vacío", len(quotes))
 	}
 }
+
+func TestQuoteSqlInsertManyEscribeLasCotizacionesDeVariosJugadores(t *testing.T) {
+	db := startPostgres(t)
+	quoteDao := dao.NewQuoteDao(db)
+	primero := seedPlayer(t, db)
+	segundo := seedPlayer(t, db)
+
+	tx := beginTx(t, db)
+	err := quoteDao.InsertMany(t.Context(), tx, []model.PlayerQuote{
+		{
+			Strategy:        "rendimiento",
+			StrategyVersion: "1",
+			PlayerID:        primero,
+			Price:           model.CreditsFromUnits(2),
+		},
+		{
+			Strategy:        "rendimiento",
+			StrategyVersion: "1",
+			PlayerID:        segundo,
+			Price:           model.CreditsFromUnits(3),
+		},
+	})
+	if err != nil {
+		t.Fatalf("InsertMany devolvió %v", err)
+	}
+	if commitErr := tx.Commit(); commitErr != nil {
+		t.Fatalf("no se pudo confirmar la transacción: %v", commitErr)
+	}
+
+	casos := []struct {
+		playerID int64
+		price    model.Credits
+	}{
+		{playerID: primero, price: model.CreditsFromUnits(2)},
+		{playerID: segundo, price: model.CreditsFromUnits(3)},
+	}
+
+	for _, caso := range casos {
+		quotes, err := quoteDao.ListByPlayer(t.Context(), caso.playerID)
+		if err != nil {
+			t.Fatalf("ListByPlayer devolvió %v", err)
+		}
+		if len(quotes) != 1 {
+			t.Fatalf("ListByPlayer devolvió %d cotizaciones para el jugador %d, se esperaba 1", len(quotes), caso.playerID)
+		}
+		if quotes[0].Strategy != "rendimiento" || quotes[0].Price != caso.price {
+			t.Errorf("la cotización del jugador %d es %+v, se esperaba rendimiento a %d", caso.playerID, quotes[0], caso.price)
+		}
+
+		latest, err := quoteDao.GetLatestByPlayer(t.Context(), nil, caso.playerID)
+		if err != nil {
+			t.Fatalf("GetLatestByPlayer devolvió %v", err)
+		}
+		if latest.Price != caso.price {
+			t.Errorf("GetLatestByPlayer devolvió %d para el jugador %d, se esperaba %d", latest.Price, caso.playerID, caso.price)
+		}
+	}
+}
+
+func TestQuoteSqlInsertManyPersisteElScoreIDNulo(t *testing.T) {
+	db := startPostgres(t)
+	quoteDao := dao.NewQuoteDao(db)
+	playerID := seedPlayer(t, db)
+
+	tx := beginTx(t, db)
+	err := quoteDao.InsertMany(t.Context(), tx, []model.PlayerQuote{
+		{
+			Strategy:        "rendimiento",
+			StrategyVersion: "1",
+			PlayerID:        playerID,
+			Price:           model.CreditsFromUnits(51),
+		},
+	})
+	if err != nil {
+		t.Fatalf("InsertMany devolvió %v", err)
+	}
+	if commitErr := tx.Commit(); commitErr != nil {
+		t.Fatalf("no se pudo confirmar la transacción: %v", commitErr)
+	}
+
+	quotes, err := quoteDao.ListByPlayer(t.Context(), playerID)
+	if err != nil {
+		t.Fatalf("ListByPlayer devolvió %v", err)
+	}
+	if len(quotes) != 1 {
+		t.Fatalf("ListByPlayer devolvió %d cotizaciones, se esperaba 1", len(quotes))
+	}
+	if quotes[0].ScoreID != nil {
+		t.Errorf("ScoreID = %v, se esperaba nulo", quotes[0].ScoreID)
+	}
+}
+
+func TestQuoteSqlInsertManyConSliceVacioNoHaceNada(t *testing.T) {
+	quoteDao := dao.NewQuoteDao(nil)
+
+	if err := quoteDao.InsertMany(t.Context(), nil, nil); err != nil {
+		t.Fatalf("InsertMany con un slice nil devolvió %v", err)
+	}
+	if err := quoteDao.InsertMany(t.Context(), nil, []model.PlayerQuote{}); err != nil {
+		t.Fatalf("InsertMany con un slice vacío devolvió %v", err)
+	}
+}
+
+func TestQuoteSqlInsertManyRechazaUnaCotizacionInicialDuplicada(t *testing.T) {
+	db := startPostgres(t)
+	quoteDao := dao.NewQuoteDao(db)
+	playerID := seedPlayer(t, db)
+
+	if _, err := quoteDao.InsertInitialIfAbsent(t.Context(), nil, playerID, model.CreditsFromUnits(1)); err != nil {
+		t.Fatalf("InsertInitialIfAbsent devolvió %v", err)
+	}
+
+	err := quoteDao.InsertMany(t.Context(), nil, []model.PlayerQuote{
+		{
+			Strategy:        model.InitialQuoteStrategy,
+			StrategyVersion: model.InitialQuoteStrategyVersion,
+			PlayerID:        playerID,
+			Price:           model.CreditsFromUnits(9),
+		},
+	})
+	if !errors.Is(err, model.ErrQuoteAlreadyExists) {
+		t.Errorf("InsertMany devolvió %v, se esperaba ErrQuoteAlreadyExists", err)
+	}
+}

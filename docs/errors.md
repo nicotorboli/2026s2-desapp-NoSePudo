@@ -145,9 +145,10 @@ wrapper answers `500` (`httphandler/wrapper.go:47-50`).
   (`controller/scoring.go:164-166`); `service.ErrNotFound` on score history, quotes, and price →
   `404` (`controller/scoring.go:183-185`, `controller/scoring.go:240-242`,
   `controller/scoring.go:267-269`); no active strategy → `404`
-  (`controller/scoring.go:65-67`); an unknown strategy id or a non-positive coefficient is a
-  plain error from the service (`service/score.go:140-142`, `service/score.go:172-174`) and
-  therefore `500`.
+  (`controller/scoring.go:65-67`); an unknown strategy id is a plain error from the service
+  (`service/score.go:142-145`) and therefore `500`. A non-positive coefficient fails request DTO
+  validation (`dto/scoring.go:36-41`) and is therefore `400`; the service keeps a defensive check
+  for direct callers (`service/score.go:175-177`).
 
 Request-shape validation is separate: `httphandler.Decode` returns `400` for unknown fields,
 multiple JSON values, type mismatches, and DTO `Validate` failures
