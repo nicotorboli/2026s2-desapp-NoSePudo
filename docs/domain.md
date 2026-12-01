@@ -56,7 +56,7 @@ Owning package: `model` for the arithmetic; `persistence/repository` for the tra
 - The ledger is double-entry: each group must net to zero. `UnbalancedSettlementGroups` is the
   read-side check (`persistence/dao/ledger_sql.go:57-62`). Trade settlements write a negative
   buyer entry and a positive seller entry in one group
-  (`persistence/repository/market.go:317-353`, `persistence/repository/p2p.go:282-313`).
+  (`persistence/repository/market.go:392-428`, `persistence/repository/p2p.go:317-350`).
 - Registration opens the account and writes the initial grant: a positive entry for the user and
   an offsetting negative entry in the same settlement group
   (`persistence/repository/registration.go:63-105`). The amount comes from
@@ -113,8 +113,8 @@ Owning package: `model` for matching and order state; `internal/service` for orc
   `price * quantity` in the same unit, buyer and seller must differ, and the schema enforces both
   (`model/trade.go:5-17`, `db/init.sql:264-265`).
 - Market trades set `BuyOrderID` and `SellOrderID` and leave `P2PSessionID` nil
-  (`persistence/repository/market.go:355-366`). P2P trades set `P2PSessionID` and leave the order
-  ids zero (`persistence/repository/p2p.go:264-275`). The schema makes both order columns nullable
+  (`persistence/repository/market.go:430-441`). P2P trades set `P2PSessionID` and leave the order
+  ids zero (`persistence/repository/p2p.go:299-310`). The schema makes both order columns nullable
   and adds the P2P FK (`db/init.sql:330-337`).
 - Cancelling an order releases the remaining reservation: credits for a buy, tokens for a sell
   (`service/market.go:416-451`, `service/market.go:492-533`).
@@ -146,17 +146,19 @@ Owning package: `model` for scoring math; `internal/service` for activation and 
   outside the four known ones get a 0.5 discount (`model/scoring_strategy.go:17-31`).
 - Scores are append-only and idempotent per `(player_id, strategy_id, statistics_id)`
   (`db/init.sql:126-137`). Recalculation skips a score that already exists
-  (`service/score.go:329-335`).
+  (`service/score.go:395-401`).
 - Activation appends a row and immediately recalculates every player with the new strategy
-  (`service/score.go:139-154`). The default strategy is 1 and is activated only when no activation
-  exists (`service/score.go:22-24`, `service/score.go:159-169`).
+  (`service/score.go:142-157`). The default strategy is 1 and is activated only when no activation
+  exists (`service/score.go:22-24`, `service/score.go:162-172`).
 - League coefficients are append-only rows with an effective timestamp
   (`db/init.sql:143-152`). They are applied on read, with `1.0` when no row exists
-  (`service/score.go:265-275`). The exposed score is `percentile * coefficient`, then multiplied
-  by the position discount (`dto/score.go:20-30`, `service/score.go:233-236`).
-- Quote prices use a base of 1 credit plus `round(score * 100)` credits, floored at the base
-  (`model/player_price.go:5-29`). Recalculation prices from
-  `percentile * coefficient * positionDiscount` (`service/score.go:398`).
+  (`service/score.go:331-341`). The exposed score is `percentile * coefficient`, then multiplied
+  by the position discount (`dto/score.go:20-30`, `service/score.go:299-301`).
+- Quote prices are whole credits: a base of 1 credit plus `round(score * 100)` whole credits,
+  floored at the base (`model/player_price.go:5-30`). Recalculation prices from
+  `percentile * coefficient * positionDiscount` (`service/score.go:466`). Setting a league
+  coefficient stores it and refreshes that league's quotes and market-maker sell orders
+  (`service/score.go:174-187`) without recalculating scores.
 
 Invariants: at most one initial quote per player; a score is unique per statistics row and
 strategy; percentile stays in `[0,1]`; a missing coefficient means `1.0`, never an error.
@@ -178,18 +180,18 @@ locks and token movement.
   (`model/p2p_session.go:53-72`).
 - `Cancel` requires `PENDING` and sets `CANCELLED` (`model/p2p_session.go:74-83`); the service
   checks the seller identity before calling the repository
-  (`service/p2p.go:114-125`).
+  (`service/p2p.go:126-137`).
 - `Expire` requires `PENDING` and sets `EXPIRED` (`model/p2p_session.go:85-94`).
-- The service sets a five-minute window at creation (`service/p2p.go:73-82`). Acceptance passes
+- The service sets a five-minute window at creation (`service/p2p.go:74-83`). Acceptance passes
   the current time into `session.Accept` inside the transaction
-  (`persistence/repository/p2p.go:138-145`).
+  (`persistence/repository/p2p.go:149-151`).
 - Creation reserves seller tokens before inserting the row
   (`persistence/repository/p2p.go:76-89`). Cancellation releases the reservation
-  (`persistence/repository/p2p.go:342-352`); the expiry path attempts the same release on a
-  best-effort basis (`persistence/repository/p2p.go:410-414`).
+  (`persistence/repository/p2p.go:377-387`); the expiry path attempts the same release on a
+  best-effort basis (`persistence/repository/p2p.go:474-485`).
 - Acceptance moves reserved tokens to the buyer, settles credits at `TotalAmount`, and records a
-  trade with `P2PSessionID` (`persistence/repository/p2p.go:147-161`,
-  `persistence/repository/p2p.go:264-275`).
+  trade with `P2PSessionID` (`persistence/repository/p2p.go:153-161`,
+  `persistence/repository/p2p.go:299-310`).
 
 Invariants: terminal statuses never transition again; only `PENDING` can become `COMPLETED`,
 `CANCELLED`, or `EXPIRED`; a seller cannot accept their own offer; cancellation releases the
@@ -215,5 +217,5 @@ reserved quantity once, and expiry attempts it best-effort.
 | Score is unique per statistics row and strategy | `db` | `db/init.sql:136` |
 | P2P transitions start from `PENDING` | `model`, `db` | `model/p2p_session.go:53-94`, `db/init.sql:320` |
 | P2P seller cannot accept their own offer | `model` | `model/p2p_session.go:63-65` |
-| P2P cancellation releases the reservation; expiry attempts it best-effort | `persistence/repository` | `persistence/repository/p2p.go:342-352`, `persistence/repository/p2p.go:410-414` |
-| Overdue PENDING sessions are expired by a background job | `persistence/repository`, `service` | `persistence/repository/p2p.go:378-435`, `service/p2p_expiration.go:32-33` |
+| P2P cancellation releases the reservation; expiry attempts it best-effort | `persistence/repository` | `persistence/repository/p2p.go:377-387`, `persistence/repository/p2p.go:474-485` |
+| Overdue PENDING sessions are expired by a background job | `persistence/repository`, `service` | `persistence/repository/p2p.go:415-458`, `service/p2p_expiration.go:32-33` |

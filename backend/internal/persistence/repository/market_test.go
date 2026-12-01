@@ -707,3 +707,253 @@ func TestMarketRepositoryQuoteHistoryDevuelveMasRecientePrimero(t *testing.T) {
 		t.Errorf("QuoteHistory devolvió %d cotizaciones, se esperaba vacío", len(empty))
 	}
 }
+
+func TestMarketRepositoryWithPlayersLockedConfirmaLaOperacion(t *testing.T) {
+	db := startPostgres(t)
+	repo := newMarketRepository(db)
+	quoteDao := dao.NewQuoteDao(db)
+	primero := seedMarketPlayer(t, db)
+	segundo := seedMarketPlayer(t, db)
+
+	err := repo.WithPlayersLocked(t.Context(), []int64{primero, segundo}, func(ctx context.Context, session *repository.MarketSession) error {
+		return session.RecordQuotes(ctx, []model.PlayerQuote{
+			{
+				Strategy:        "rendimiento",
+				StrategyVersion: "1",
+				PlayerID:        primero,
+				Price:           model.CreditsFromUnits(2),
+			},
+			{
+				Strategy:        "rendimiento",
+				StrategyVersion: "1",
+				PlayerID:        segundo,
+				Price:           model.CreditsFromUnits(3),
+			},
+		})
+	})
+	if err != nil {
+		t.Fatalf("WithPlayersLocked devolvió %v", err)
+	}
+
+	casos := []struct {
+		playerID int64
+		price    model.Credits
+	}{
+		{playerID: primero, price: model.CreditsFromUnits(2)},
+		{playerID: segundo, price: model.CreditsFromUnits(3)},
+	}
+
+	for _, caso := range casos {
+		quotes, err := quoteDao.ListByPlayer(t.Context(), caso.playerID)
+		if err != nil {
+			t.Fatalf("ListByPlayer devolvió %v", err)
+		}
+		if len(quotes) != 1 {
+			t.Fatalf("ListByPlayer devolvió %d cotizaciones para el jugador %d, se esperaba 1", len(quotes), caso.playerID)
+		}
+		if quotes[0].Strategy != "rendimiento" || quotes[0].Price != caso.price {
+			t.Errorf("la cotización del jugador %d es %+v, se esperaba rendimiento a %d", caso.playerID, quotes[0], caso.price)
+		}
+
+		latest, err := quoteDao.GetLatestByPlayer(t.Context(), nil, caso.playerID)
+		if err != nil {
+			t.Fatalf("GetLatestByPlayer devolvió %v", err)
+		}
+		if latest.Price != caso.price {
+			t.Errorf("GetLatestByPlayer devolvió %d para el jugador %d, se esperaba %d", latest.Price, caso.playerID, caso.price)
+		}
+	}
+}
+
+func TestMarketRepositoryWithPlayersLockedRevierteSiLaOperacionFalla(t *testing.T) {
+	db := startPostgres(t)
+	repo := newMarketRepository(db)
+	playerID := seedMarketPlayer(t, db)
+	failure := errors.New("la operación no se pudo completar")
+
+	err := repo.WithPlayersLocked(t.Context(), []int64{playerID}, func(ctx context.Context, session *repository.MarketSession) error {
+		if recordErr := session.RecordQuotes(ctx, []model.PlayerQuote{
+			{
+				Strategy:        "rendimiento",
+				StrategyVersion: "1",
+				PlayerID:        playerID,
+				Price:           model.CreditsFromUnits(2),
+			},
+		}); recordErr != nil {
+			return recordErr
+		}
+
+		return failure
+	})
+	if !errors.Is(err, failure) {
+		t.Fatalf("WithPlayersLocked devolvió %v, se esperaba el error de la operación", err)
+	}
+
+	quotes, err := dao.NewQuoteDao(db).ListByPlayer(t.Context(), playerID)
+	if err != nil {
+		t.Fatalf("ListByPlayer devolvió %v", err)
+	}
+	if len(quotes) != 0 {
+		t.Errorf("quedaron %d cotizaciones después del rollback", len(quotes))
+	}
+}
+
+func TestMarketRepositoryWithPlayersLockedRechazaUnJugadorInactivo(t *testing.T) {
+	db := startPostgres(t)
+	repo := newMarketRepository(db)
+	activo := seedMarketPlayer(t, db)
+	inactivo := seedMarketPlayer(t, db)
+
+	if _, err := db.ExecContext(t.Context(), `UPDATE players SET active = FALSE WHERE id = $1`, inactivo); err != nil {
+		t.Fatalf("no se pudo desactivar el jugador: %v", err)
+	}
+
+	reached := false
+	err := repo.WithPlayersLocked(t.Context(), []int64{activo, inactivo}, func(context.Context, *repository.MarketSession) error {
+		reached = true
+		return nil
+	})
+
+	if !errors.Is(err, repository.ErrPlayerInactive) {
+		t.Errorf("WithPlayersLocked devolvió %v, se esperaba ErrPlayerInactive", err)
+	}
+	if reached {
+		t.Error("la operación corrió con un jugador inactivo")
+	}
+}
+
+func TestMarketRepositoryWithPlayersLockedRechazaUnJugadorInexistente(t *testing.T) {
+	db := startPostgres(t)
+	repo := newMarketRepository(db)
+	playerID := seedMarketPlayer(t, db)
+
+	reached := false
+	err := repo.WithPlayersLocked(t.Context(), []int64{playerID, 999999}, func(context.Context, *repository.MarketSession) error {
+		reached = true
+		return nil
+	})
+
+	if !errors.Is(err, repository.ErrNotFound) {
+		t.Errorf("WithPlayersLocked devolvió %v, se esperaba ErrNotFound", err)
+	}
+	if reached {
+		t.Error("la operación corrió con un jugador que no existe")
+	}
+}
+
+func TestMarketRepositoryWithPlayersLockedExponeLasLecturasEnLote(t *testing.T) {
+	db := startPostgres(t)
+	repo := newMarketRepository(db)
+	userID := seedMarketUser(t, db)
+	primero := seedMarketPlayer(t, db)
+	segundo := seedMarketPlayer(t, db)
+	sinEstado := seedMarketPlayer(t, db)
+
+	primeraPosicion := model.Position{
+		UserID:            userID,
+		PlayerID:          primero,
+		AvailableQuantity: 7,
+		ReservedQuantity:  3,
+		CostBasis:         model.CreditsFromUnits(12),
+	}
+	segundaPosicion := model.Position{
+		UserID:            userID,
+		PlayerID:          segundo,
+		AvailableQuantity: 4,
+		ReservedQuantity:  1,
+		CostBasis:         model.CreditsFromUnits(5),
+	}
+	seedMarketPosition(t, db, primeraPosicion)
+	seedMarketPosition(t, db, segundaPosicion)
+
+	primeraOferta := aRestingOrder(userID, primero, model.SideSell, model.CreditsFromUnits(2), 6)
+	primeraOferta.MarketMaker = true
+	primeraOferta = seedMarketOrder(t, db, primeraOferta)
+	segundaOferta := aRestingOrder(userID, segundo, model.SideSell, model.CreditsFromUnits(3), 5)
+	segundaOferta.MarketMaker = true
+	segundaOferta = seedMarketOrder(t, db, segundaOferta)
+
+	playerIDs := []int64{primero, segundo, sinEstado}
+
+	err := repo.WithPlayersLocked(t.Context(), playerIDs, func(ctx context.Context, session *repository.MarketSession) error {
+		posiciones, posicionesErr := session.LockPositions(ctx, userID, playerIDs)
+		if posicionesErr != nil {
+			return fmt.Errorf("LockPositions: %w", posicionesErr)
+		}
+		assertLockedPositions(t, posiciones, []model.Position{primeraPosicion, segundaPosicion}, sinEstado)
+
+		ofertas, ofertasErr := session.LiveMarketMakerOrders(ctx, playerIDs, model.SideSell)
+		if ofertasErr != nil {
+			return fmt.Errorf("LiveMarketMakerOrders: %w", ofertasErr)
+		}
+		assertLockedOrders(t, ofertas, []model.Order{primeraOferta, segundaOferta}, sinEstado)
+
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("WithPlayersLocked devolvió %v", err)
+	}
+}
+
+func assertLockedPositions(t *testing.T, posiciones map[int64]model.Position, esperadas []model.Position, ausente int64) {
+	t.Helper()
+
+	if len(posiciones) != len(esperadas) {
+		t.Errorf("LockPositions devolvió %d posiciones, se esperaban %d", len(posiciones), len(esperadas))
+	}
+	for _, esperada := range esperadas {
+		guardada, found := posiciones[esperada.PlayerID]
+		if !found {
+			t.Errorf("LockPositions no devolvió la posición del jugador %d", esperada.PlayerID)
+			continue
+		}
+		if guardada != esperada {
+			t.Errorf("la posición del jugador %d es %+v, se esperaba %+v", esperada.PlayerID, guardada, esperada)
+		}
+	}
+	if _, found := posiciones[ausente]; found {
+		t.Error("LockPositions devolvió una posición para un jugador sin posición")
+	}
+}
+
+func assertLockedOrders(t *testing.T, ofertas map[int64]model.Order, esperadas []model.Order, ausente int64) {
+	t.Helper()
+
+	if len(ofertas) != len(esperadas) {
+		t.Errorf("LiveMarketMakerOrders devolvió %d ofertas, se esperaban %d", len(ofertas), len(esperadas))
+	}
+	for _, esperada := range esperadas {
+		guardada, found := ofertas[esperada.PlayerID]
+		if !found {
+			t.Errorf("LiveMarketMakerOrders no devolvió la oferta del jugador %d", esperada.PlayerID)
+			continue
+		}
+		if guardada.ID != esperada.ID || guardada.Price != esperada.Price ||
+			guardada.Quantity != esperada.Quantity || !guardada.MarketMaker {
+			t.Errorf("la oferta del jugador %d es %+v, se esperaba %+v", esperada.PlayerID, guardada, esperada)
+		}
+	}
+	if _, found := ofertas[ausente]; found {
+		t.Error("LiveMarketMakerOrders devolvió una oferta para un jugador sin oferta")
+	}
+}
+
+func TestMarketRepositoryWithPlayersLockedSinJugadoresNoHaceNada(t *testing.T) {
+	db := startPostgres(t)
+	repo := newMarketRepository(db)
+
+	for _, ids := range [][]int64{nil, {}} {
+		reached := false
+		err := repo.WithPlayersLocked(t.Context(), ids, func(context.Context, *repository.MarketSession) error {
+			reached = true
+			return nil
+		})
+
+		if err != nil {
+			t.Errorf("WithPlayersLocked con %v devolvió %v", ids, err)
+		}
+		if reached {
+			t.Errorf("la operación corrió con la lista de jugadores %v", ids)
+		}
+	}
+}

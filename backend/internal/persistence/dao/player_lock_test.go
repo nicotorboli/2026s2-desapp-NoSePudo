@@ -112,3 +112,82 @@ func TestPlayerSqlListActiveIDsSoloTraeLosActivos(t *testing.T) {
 		t.Errorf("ListActiveIDs devolvió %v, se esperaba sólo %d", ids, activo)
 	}
 }
+
+func TestPlayerSqlLockPlayersTomaTodasLasFilas(t *testing.T) {
+	db := startPostgres(t)
+	playerDao := dao.NewPlayerDao(db)
+	primero := seedPlayer(t, db)
+	segundo := seedPlayer(t, db)
+
+	tx := beginTx(t, db)
+	locked, err := playerDao.LockPlayers(t.Context(), tx, []int64{primero, segundo})
+	if err != nil {
+		t.Fatalf("LockPlayers devolvió %v", err)
+	}
+	if len(locked) != 2 {
+		t.Fatalf("LockPlayers devolvió %v, se esperaban 2 jugadores", locked)
+	}
+	for _, id := range []int64{primero, segundo} {
+		active, found := locked[id]
+		if !found {
+			t.Errorf("LockPlayers no devolvió al jugador %d", id)
+			continue
+		}
+		if !active {
+			t.Errorf("LockPlayers informó inactivo al jugador %d recién sembrado", id)
+		}
+	}
+}
+
+func TestPlayerSqlLockPlayersInformaAlJugadorInactivo(t *testing.T) {
+	db := startPostgres(t)
+	playerDao := dao.NewPlayerDao(db)
+	activo := seedPlayer(t, db)
+	inactivo := seedPlayer(t, db)
+
+	if _, err := db.ExecContext(t.Context(), `UPDATE players SET active = FALSE WHERE id = $1`, inactivo); err != nil {
+		t.Fatalf("no se pudo desactivar el jugador: %v", err)
+	}
+
+	tx := beginTx(t, db)
+	locked, err := playerDao.LockPlayers(t.Context(), tx, []int64{activo, inactivo})
+	if err != nil {
+		t.Fatalf("LockPlayers devolvió %v", err)
+	}
+
+	active, found := locked[inactivo]
+	if !found || active {
+		t.Errorf("LockPlayers informó al jugador %d como activo=%v (presente=%v), se esperaba inactivo", inactivo, active, found)
+	}
+
+	active, found = locked[activo]
+	if !found || !active {
+		t.Errorf("LockPlayers informó al jugador %d como activo=%v (presente=%v), se esperaba activo", activo, active, found)
+	}
+}
+
+func TestPlayerSqlLockPlayersOmiteAlJugadorInexistente(t *testing.T) {
+	db := startPostgres(t)
+	playerDao := dao.NewPlayerDao(db)
+	existente := seedPlayer(t, db)
+
+	tx := beginTx(t, db)
+	locked, err := playerDao.LockPlayers(t.Context(), tx, []int64{existente, 9999})
+	if err != nil {
+		t.Fatalf("LockPlayers devolvió %v", err)
+	}
+	if _, found := locked[9999]; found {
+		t.Error("LockPlayers devolvió un jugador inexistente")
+	}
+	if active, found := locked[existente]; !found || !active {
+		t.Errorf("LockPlayers informó al jugador %d como activo=%v (presente=%v), se esperaba activo", existente, active, found)
+	}
+}
+
+func TestPlayerSqlLockPlayersSinTransaccionEsRechazado(t *testing.T) {
+	playerDao := dao.NewPlayerDao(nil)
+
+	if _, err := playerDao.LockPlayers(t.Context(), nil, []int64{1}); err == nil {
+		t.Error("LockPlayers sin transacción devolvió nil")
+	}
+}

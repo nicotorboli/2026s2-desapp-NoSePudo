@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"log/slog"
 	"sort"
+	"sync"
 	"time"
 
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/dto"
@@ -53,6 +54,7 @@ type QuoteReader interface {
 
 type QuoteWriter interface {
 	RecordScoreQuote(ctx context.Context, playerID int64, score float64, scoreID *int64, strategyName string) error
+	RecordScoreQuotes(ctx context.Context, quotes []ScoreQuote) error
 }
 
 type ScoreOption func(*ScoreService)
@@ -70,16 +72,17 @@ func WithScoreQuoteWriter(writer QuoteWriter) ScoreOption {
 }
 
 type ScoreService struct {
-	strategies   map[int]model.ScoringStrategy
-	scores       ScoreRepository
-	histograms   HistogramRepository
-	activations  StrategyActivationRepository
-	coefficients LeagueCoefficientRepository
-	players      PlayerRepository
-	statistics   PlayerStatisticsRepository
-	logger       *slog.Logger
-	quotes       QuoteReader
-	quoteWriter  QuoteWriter
+	strategies    map[int]model.ScoringStrategy
+	scores        ScoreRepository
+	histograms    HistogramRepository
+	activations   StrategyActivationRepository
+	coefficients  LeagueCoefficientRepository
+	players       PlayerRepository
+	statistics    PlayerStatisticsRepository
+	logger        *slog.Logger
+	quotes        QuoteReader
+	quoteWriter   QuoteWriter
+	coefficientMu sync.Mutex
 }
 
 func NewScoreService(
@@ -172,7 +175,70 @@ func (s *ScoreService) SetLeagueCoefficient(ctx context.Context, leagueCode stri
 	if coefficient <= 0 {
 		return fmt.Errorf("league coefficient must be positive")
 	}
-	return s.coefficients.Set(ctx, leagueCode, coefficient, actorID)
+
+	s.coefficientMu.Lock()
+	defer s.coefficientMu.Unlock()
+
+	if err := s.coefficients.Set(ctx, leagueCode, coefficient, actorID); err != nil {
+		return err
+	}
+
+	return s.refreshLeagueQuotes(ctx, leagueCode, coefficient)
+}
+
+func (s *ScoreService) refreshLeagueQuotes(ctx context.Context, leagueCode string, coefficient float64) error {
+	if s.quoteWriter == nil {
+		return nil
+	}
+
+	activation, found, err := s.activations.Active(ctx)
+	if err != nil {
+		return fmt.Errorf("get active strategy: %w", err)
+	}
+	if !found {
+		return nil
+	}
+
+	page, err := s.players.ListPlayers(ctx, model.PlayerFilter{League: leagueCode, Limit: scoreMaxPlayersPerLeague})
+	if err != nil {
+		return fmt.Errorf("list players for league %s: %w", leagueCode, err)
+	}
+
+	ids := make([]int64, len(page.Items))
+	for i, player := range page.Items {
+		ids[i] = player.ID
+	}
+
+	percentiles, err := s.scores.LatestPercentiles(ctx, ids, activation.StrategyID)
+	if err != nil {
+		return fmt.Errorf("load latest percentiles: %w", err)
+	}
+
+	strategy := s.strategyName(activation.StrategyID)
+	quotes := make([]ScoreQuote, 0, len(page.Items))
+	for _, player := range page.Items {
+		percentile, ok := percentiles[player.ID]
+		if !ok {
+			continue
+		}
+
+		quotes = append(quotes, ScoreQuote{
+			ScoreID:  nil,
+			Strategy: strategy,
+			PlayerID: player.ID,
+			Score:    percentile * coefficient * model.PositionDiscount(player.Position),
+		})
+	}
+
+	if len(quotes) > 0 {
+		if err := s.quoteWriter.RecordScoreQuotes(ctx, quotes); err != nil {
+			return fmt.Errorf("refresh league quotes: %w", err)
+		}
+	}
+
+	s.logger.InfoContext(ctx, "League coefficient quotes refreshed", "league_code", leagueCode, "strategy_id", activation.StrategyID, "players", len(quotes), "coefficient", coefficient)
+
+	return nil
 }
 
 func (s *ScoreService) GetLeagueCoefficient(ctx context.Context, leagueCode string) (dto.LeagueCoefficientResponse, bool, error) {
@@ -382,7 +448,9 @@ func (s *ScoreService) recordQuotes(
 		return nil
 	}
 
+	strategy := s.strategyName(strategyID)
 	coefficients := make(map[string]float64)
+	quotes := make([]ScoreQuote, 0, len(scores))
 	for i := range scores {
 		player, ok := players[scores[i].PlayerID]
 		if !ok {
@@ -396,9 +464,20 @@ func (s *ScoreService) recordQuotes(
 		}
 
 		score := scores[i].Percentile * coefficient * model.PositionDiscount(player.Position)
-		if err := s.quoteWriter.RecordScoreQuote(ctx, player.ID, score, &scores[i].ID, s.strategyName(strategyID)); err != nil {
-			return fmt.Errorf("record quote for player %d: %w", player.ID, err)
-		}
+		quotes = append(quotes, ScoreQuote{
+			ScoreID:  &scores[i].ID,
+			Strategy: strategy,
+			PlayerID: player.ID,
+			Score:    score,
+		})
+	}
+
+	if len(quotes) == 0 {
+		return nil
+	}
+
+	if err := s.quoteWriter.RecordScoreQuotes(ctx, quotes); err != nil {
+		return fmt.Errorf("registrar las cotizaciones: %w", err)
 	}
 
 	return nil

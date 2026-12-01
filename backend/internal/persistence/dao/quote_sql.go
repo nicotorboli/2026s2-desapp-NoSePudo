@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/lib/pq"
 
@@ -62,6 +63,38 @@ func (dao *QuoteSql) Insert(ctx context.Context, tx *sql.Tx, quote model.PlayerQ
 	}
 
 	return quote, nil
+}
+
+func (dao *QuoteSql) InsertMany(ctx context.Context, tx *sql.Tx, quotes []model.PlayerQuote) error {
+	if len(quotes) == 0 {
+		return nil
+	}
+
+	var builder strings.Builder
+	builder.WriteString(`INSERT INTO player_quotes (player_id, price, strategy, strategy_version, score_id) VALUES `)
+
+	args := make([]any, 0, len(quotes)*5)
+	for i := range quotes {
+		if i > 0 {
+			builder.WriteString(", ")
+		}
+		base := i * 5
+		fmt.Fprintf(&builder, "($%d, $%d, $%d, $%d, $%d)", base+1, base+2, base+3, base+4, base+5)
+		var scoreID any
+		if quotes[i].ScoreID != nil {
+			scoreID = *quotes[i].ScoreID
+		}
+		args = append(args, quotes[i].PlayerID, int64(quotes[i].Price), quotes[i].Strategy, quotes[i].StrategyVersion, scoreID)
+	}
+
+	if _, err := execOn(ctx, tx, dao.Db, builder.String(), args...); err != nil {
+		if pqErr, ok := errors.AsType[*pq.Error](err); ok && pqErr.Code == uniqueViolation {
+			return model.ErrQuoteAlreadyExists
+		}
+		return fmt.Errorf("insertar las cotizaciones: %w", err)
+	}
+
+	return nil
 }
 
 func (dao *QuoteSql) GetLatestByPlayer(ctx context.Context, tx *sql.Tx, playerID int64) (model.PlayerQuote, error) {

@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/lib/pq"
+
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/model"
 )
 
@@ -51,6 +53,44 @@ func (dao *PositionSql) LockByUserAndPlayer(ctx context.Context, tx *sql.Tx, use
 	}
 
 	return scanPosition(tx.QueryRowContext(ctx, query, userID, playerID))
+}
+
+func (dao *PositionSql) LockByUserAndPlayers(ctx context.Context, tx *sql.Tx, userID int64, playerIDs []int64) (map[int64]model.Position, error) {
+	const query = `
+		SELECT user_id, player_id, available_quantity, reserved_quantity, cost_basis
+		FROM user_positions
+		WHERE user_id = $1 AND player_id = ANY($2)
+		ORDER BY player_id
+		FOR UPDATE`
+
+	if tx == nil {
+		return nil, errLockNeedsTransaction
+	}
+
+	positions := make(map[int64]model.Position, len(playerIDs))
+	if len(playerIDs) == 0 {
+		return positions, nil
+	}
+
+	rows, err := tx.QueryContext(ctx, query, userID, pq.Array(playerIDs))
+	if err != nil {
+		return nil, fmt.Errorf("bloquear las posiciones: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		position, scanErr := scanPositionFromRows(rows)
+		if scanErr != nil {
+			return nil, scanErr
+		}
+		positions[position.PlayerID] = position
+	}
+
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("recorrer las posiciones: %w", err)
+	}
+
+	return positions, nil
 }
 
 func (dao *PositionSql) Update(ctx context.Context, tx *sql.Tx, position model.Position) error {

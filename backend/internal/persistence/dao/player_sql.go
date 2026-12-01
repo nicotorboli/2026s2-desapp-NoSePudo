@@ -239,6 +239,42 @@ func (d *PlayerSql) LockPlayer(ctx context.Context, tx *sql.Tx, id int64) (bool,
 	return active, nil
 }
 
+func (d *PlayerSql) LockPlayers(ctx context.Context, tx *sql.Tx, ids []int64) (map[int64]bool, error) {
+	const query = `SELECT id, active FROM players WHERE id = ANY($1) ORDER BY id FOR UPDATE`
+
+	if tx == nil {
+		return nil, errLockNeedsTransaction
+	}
+
+	locked := make(map[int64]bool, len(ids))
+	if len(ids) == 0 {
+		return locked, nil
+	}
+
+	rows, err := tx.QueryContext(ctx, query, pq.Array(ids))
+	if err != nil {
+		return nil, fmt.Errorf("tomar el lock de los jugadores: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	for rows.Next() {
+		var (
+			id     int64
+			active bool
+		)
+		if scanErr := rows.Scan(&id, &active); scanErr != nil {
+			return nil, fmt.Errorf("leer el lock del jugador: %w", scanErr)
+		}
+		locked[id] = active
+	}
+
+	if rowsErr := rows.Err(); rowsErr != nil {
+		return nil, fmt.Errorf("recorrer los locks de los jugadores: %w", rowsErr)
+	}
+
+	return locked, nil
+}
+
 func (d *PlayerSql) ListActiveIDs(ctx context.Context) ([]int64, error) {
 	const query = `SELECT id FROM players WHERE active = TRUE ORDER BY id`
 

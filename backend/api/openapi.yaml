@@ -593,8 +593,8 @@ paths:
       operationId: setLeagueCoefficient
       x-access-level: superuser
       description: |
-        Stores a new coefficient for the league (append-only). The coefficient is applied
-        on read and does not trigger a score recalculation.
+        Stores a new coefficient for the league (append-only) and refreshes that league's
+        materialized quotes and market-maker sell orders. Scores are not recalculated.
       security:
         - accessToken: []
       parameters:
@@ -1823,7 +1823,7 @@ components:
         playerId: {type: integer, format: int64}
         computedAt: {type: string, format: date-time, description: When the underlying score was computed}
         strategyName: {type: string}
-        price: {type: string, description: Price in credits with four decimal places}
+        price: {type: string, description: Price in whole credits rendered with four decimal places}
         score: {type: number, format: double, minimum: 0, description: Percentile times league coefficient and position discount}
         leagueCoefficient: {type: number, format: double}
 
@@ -1835,7 +1835,7 @@ components:
         createdAt: {type: string, format: date-time}
         strategy: {type: string}
         strategyVersion: {type: string}
-        price: {type: string, description: Price in credits with four decimal places}
+        price: {type: string, description: Price in whole credits rendered with four decimal places}
 
     PlayerRankingItem:
       type: object
@@ -1847,7 +1847,7 @@ components:
         league: {type: string}
         position: {type: string}
         score: {type: [number, "null"], format: double, minimum: 0}
-        price: {type: [string, "null"], description: Current price in credits with four decimal places. Null when the player has no quote.}
+        price: {type: [string, "null"], description: Current price in whole credits rendered with four decimal places. Null when the player has no quote.}
 
     PlayerRankingPage:
       type: object

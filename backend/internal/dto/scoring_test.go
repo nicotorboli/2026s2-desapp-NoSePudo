@@ -1,6 +1,7 @@
 package dto
 
 import (
+	"strings"
 	"testing"
 	"time"
 
@@ -21,5 +22,34 @@ func TestLeagueCoefficientDesdeModelo(t *testing.T) {
 	}
 	if got.EffectiveFrom == nil || *got.EffectiveFrom != "2026-11-02T10:00:00Z" {
 		t.Fatalf("effectiveFrom = %v", got.EffectiveFrom)
+	}
+}
+
+func TestSetLeagueCoefficientRequestValida(t *testing.T) {
+	casos := map[string]struct {
+		request  SetLeagueCoefficientRequest
+		conError bool
+	}{
+		"coeficiente positivo": {request: SetLeagueCoefficientRequest{Coefficient: 1.5}},
+		"coeficiente cero":     {request: SetLeagueCoefficientRequest{Coefficient: 0}, conError: true},
+		"coeficiente negativo": {request: SetLeagueCoefficientRequest{Coefficient: -1}, conError: true},
+	}
+
+	for nombre, caso := range casos {
+		t.Run(nombre, func(t *testing.T) {
+			err := caso.request.Validate()
+			if !caso.conError {
+				if err != nil {
+					t.Fatalf("Validate devolvió %v, se esperaba nil", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("Validate devolvió nil, se esperaba un error")
+			}
+			if !strings.Contains(err.Error(), "coefficient") {
+				t.Errorf("el error %q no menciona coefficient", err)
+			}
+		})
 	}
 }

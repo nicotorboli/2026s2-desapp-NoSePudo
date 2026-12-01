@@ -93,8 +93,8 @@ Working tree: current worktree, no branch, no commit. Builds on the uncommitted 
 ## Explicitly not changed
 
 - `P2PUserSummary` / session page keep `email` (human decision).
-- `docs/errors.md` and other docs were not edited (the "Known gaps" P2P entries are stale, see
-  follow-ups).
+- `docs/errors.md` and other docs were not edited in this task (the "Known gaps" P2P entries were
+  stale); they were corrected in a later documentation pass.
 - P1's `transferTokens` / `settleBalances` lock ordering and the controller token validation were
   left as P1 wrote them.
 - No test, dependency, lockfile, CI, `specs/`, or `.specify/` change.
@@ -146,9 +146,9 @@ Run from the repository root unless noted. No Docker-related command was run.
    `docker compose down -v && docker compose up -d`. The DB-backed suites
    (`make test-integration`, `make test-e2e`, `make test-all`, coverage targets) were not run here
    and should be re-run against the reset schema before merge.
-2. **Stale docs** — `docs/errors.md` still lists the P2P 404 / malformed-token cases as "Known
-   gaps" even though P1 fixed them, and it predicates `ListPendingExpired` on `dao.Db`. Docs were
-   out of scope; update separately.
+2. **Stale docs (resolved)** — `docs/errors.md` listed the P2P 404 / malformed-token cases as
+   "Known gaps" even though P1 fixed them. A later documentation pass removed those entries and
+   updated the mapping tables.
 3. **Expiry batch under load** — the single batch transaction holds the `SKIP LOCKED` locks until
    commit. There is no P2P automated coverage, so the savepoint isolation and the batch lock window
    are verified by inspection only; a repository/integration test is a separate testing task.
