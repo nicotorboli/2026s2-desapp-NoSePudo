@@ -107,20 +107,28 @@ const get = async <T>(url: string, params?: Record<string, unknown>): Promise<T>
   return response.data;
 };
 
+const playerPath = (id: number, suffix = ''): string => {
+  const playerId = Number(id);
+  if (!Number.isSafeInteger(playerId) || playerId < 1) {
+    throw new Error('Invalid player id');
+  }
+  return `/players/${playerId}${suffix}`;
+};
+
 export const getPlayerById = async (id: number): Promise<PlayerDetailDTO> => {
-  return get<PlayerDetailDTO>(`/players/${id}`);
+  return get<PlayerDetailDTO>(playerPath(id));
 };
 
 export const getPlayerStatistics = async (id: number): Promise<PlayerStatisticsDTO[]> => {
-  return get<PlayerStatisticsDTO[]>(`/players/${id}/statistics`);
+  return get<PlayerStatisticsDTO[]>(playerPath(id, '/statistics'));
 };
 
 export const getPlayerScore = async (id: number): Promise<PlayerScoreDTO> => {
-  return get<PlayerScoreDTO>(`/players/${id}/score`);
+  return get<PlayerScoreDTO>(playerPath(id, '/score'));
 };
 
 export const getPlayerScores = async (id: number): Promise<PlayerScoreDTO[]> => {
-  return get<PlayerScoreDTO[]>(`/players/${id}/scores`);
+  return get<PlayerScoreDTO[]>(playerPath(id, '/scores'));
 };
 
 export const getPlayersRanking = async (params?: PlayerRankingParams): Promise<PlayerRankingPageDTO> => {
@@ -128,9 +136,9 @@ export const getPlayersRanking = async (params?: PlayerRankingParams): Promise<P
 };
 
 export const getPlayerQuotes = async (id: number): Promise<PlayerQuoteDTO[]> => {
-  return get<PlayerQuoteDTO[]>(`/players/${id}/quotes`);
+  return get<PlayerQuoteDTO[]>(playerPath(id, '/quotes'));
 };
 
 export const getPlayerPrice = async (id: number, date?: string): Promise<PlayerPriceDTO> => {
-  return get<PlayerPriceDTO>(`/players/${id}/price`, date ? { date } : undefined);
+  return get<PlayerPriceDTO>(playerPath(id, '/price'), date ? { date } : undefined);
 };
