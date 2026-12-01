@@ -19,7 +19,7 @@ Tests were implemented as a separate task after the production code, per the app
 
 ## Documentation
 
-- `docs/designs/2026-11-30-coefficient-refresh-batch-reads.md` — the decision (already written before implementation; no changes needed).
+- `docs/designs/2026-11-30-coefficient-refresh-batch-reads.md` — the decision; its status, checklist, and line references were updated in a later documentation pass.
 
 ## Verification
 
@@ -27,4 +27,4 @@ Tests were implemented as a separate task after the production code, per the app
 - `go vet ./...` — passed, including test packages.
 - `gofmt -l ./internal` — clean.
 - `./scripts/pre-commit.sh` — passed (gofmt, `go vet ./...`, golangci-lint v2.14.0).
-- Docker-backed tests (`internal/persistence/dao`, `internal/persistence/repository`, `internal/service`) and `go test -race` could not run in this environment: the Docker socket is root-only and no passwordless sudo is available. They are left for CI or a human run.
+- Docker-backed tests (`internal/persistence/dao`, `internal/persistence/repository`, `internal/service`) were run by a human against the dev database and passed.

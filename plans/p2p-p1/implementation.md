@@ -105,8 +105,7 @@ left untouched.
 
 - No P2P automated tests exist. The expiry error paths and the lock ordering are therefore not
   exercised by the suite; adding tests is out of scope for this feature task.
-- `docs/errors.md` still lists the P2P 404 and malformed-token mappings under "Known gaps". The code
-  is now fixed; the document was intentionally not edited to keep this change scoped to the six P1
-  items. Updating it is a documentation follow-up.
+- Resolved in a later documentation pass: `docs/errors.md` now documents the P2P 404 and
+  malformed-token mappings and no longer lists them under "Known gaps".
 - The malformed-token 400 is documented inline as `Token inválido`; it is not reusing the
   `ValidationFailed` component because that component describes malformed request bodies.

@@ -1,19 +1,19 @@
 # 2026-11-30 — Batch position and market-maker order reads during quote refresh
 
-- Status: proposed
+- Status: implemented
 - Area: scoring
 - Request: turn the per-player position and market-maker order reads in the refresh loop into two batch queries per 500-player chunk, keeping one transaction per chunk and per-player writes.
 
 ## Invariants
 
 - A refresh chunk is one transaction owned by `MarketRepository.WithPlayersLocked`, with player rows locked ascending — `backend/internal/persistence/repository/market.go:110-170`.
-- The quote insert and the market-maker reprice share that transaction — `backend/internal/service/market_maker.go:197-210`.
+- The quote insert and the market-maker reprice share that transaction — `backend/internal/service/market_maker.go:197-225`.
 - One live market-maker order exists per `(player_id, side)`; the partial unique index guarantees it — `backend/db/init.sql:247-249`.
 - A position is unique per `(user_id, player_id)` — `backend/db/init.sql:203-216`.
-- A missing position means the market maker has no inventory for that player and the reprice is skipped; a missing live order is re-rested at the new price — `backend/internal/service/market_maker.go:233-255`.
-- Repricing releases the resting order's remaining quantity, cancels it, then reserves the available quantity at the new price — `backend/internal/service/market_maker.go:258-297`.
-- Writes remain per player: each logical reserve/release updates the position and writes one audit row, and each order cancel/insert writes one audit row — `backend/internal/persistence/repository/market.go:315-384`.
-- The whole-credit price policy is unchanged — `backend/internal/model/player_price.go:22-31`.
+- A missing position means the market maker has no inventory for that player and the reprice is skipped; a missing live order is re-rested at the new price — `backend/internal/service/market_maker.go:262-285`.
+- Repricing releases the resting order's remaining quantity, cancels it, then reserves the available quantity at the new price — `backend/internal/service/market_maker.go:287-326`.
+- Writes remain per player: each logical reserve/release updates the position and writes one audit row, and each order cancel/insert writes one audit row — `backend/internal/persistence/repository/market.go:344-390`.
+- The whole-credit price policy is unchanged — `backend/internal/model/player_price.go:22-30`.
 
 ## Data and constraints
 
@@ -51,7 +51,7 @@ The batch path is only reachable from the existing superuser-only `PUT /scoring/
 | batch position read fails | wrapped repository error | 500 | default `backend/internal/httphandler/wrapper.go:47-50`; chunk rolls back |
 | batch order read fails | wrapped repository error | 500 | default `backend/internal/httphandler/wrapper.go:47-50`; chunk rolls back |
 | player has no position | none, reprice skipped | 200 | service loop |
-| player has no live market-maker order | none, rest available inventory | 200 | `backend/internal/service/market_maker.go:286-297` |
+| player has no live market-maker order | none, rest available inventory | 200 | `backend/internal/service/market_maker.go:315-326` |
 | duplicate live market-maker order | wrapped invariant error | 500 | defensive DAO check; index makes it unreachable |
 | invalid release/reserve state | existing model error | 500 | default wrapper; chunk rolls back |
 
@@ -80,16 +80,16 @@ None. The existing success log `"League coefficient quotes refreshed"` with `lea
 
 ## File checklist
 
-- [ ] `backend/internal/persistence/dao/position_sql.go` — add `LockByUserAndPlayers`, one ordered `FOR UPDATE` query, empty input returns an empty map, nil tx rejected.
-- [ ] `backend/internal/persistence/dao/order_sql.go` — add `LockLiveMarketMakerByPlayers`, one ordered `FOR UPDATE` query, map rows by player id, nil tx rejected.
-- [ ] `backend/internal/persistence/repository/market.go` — add `MarketSession.LockPositions` and `MarketSession.LiveMarketMakerOrders` wrappers.
-- [ ] `backend/internal/service/market_maker.go` — load both maps once in `recordScoreQuotesChunk`; add a shared `repriceLocked` helper; have `repriceInventory` delegate through one-element maps.
-- [ ] `backend/internal/persistence/dao/position_sql_test.go` — multiple positions, missing position, empty ids, nil tx.
-- [ ] `backend/internal/persistence/dao/order_sql_test.go` — multiple live market-maker sells, ignores cancelled/user/opposite-side orders, empty ids, nil tx.
-- [ ] `backend/internal/persistence/repository/market_test.go` — both wrappers inside `WithPlayersLocked`.
-- [ ] `backend/internal/service/market_maker_test.go` — batch with a player lacking a position; batch with a position but no live order; existing batch and rollback tests unchanged.
-- [ ] `docs/designs/2026-11-30-coefficient-refresh-batch-reads.md` — this decision.
-- No changes: `backend/db/init.sql`, `backend/api/openapi.yaml`, DTOs, routes, controllers, frontend, `docs/domain.md`, `docs/errors.md`.
+- [x] `backend/internal/persistence/dao/position_sql.go` — add `LockByUserAndPlayers`, one ordered `FOR UPDATE` query, empty input returns an empty map, nil tx rejected.
+- [x] `backend/internal/persistence/dao/order_sql.go` — add `LockLiveMarketMakerByPlayers`, one ordered `FOR UPDATE` query, map rows by player id, nil tx rejected.
+- [x] `backend/internal/persistence/repository/market.go` — add `MarketSession.LockPositions` and `MarketSession.LiveMarketMakerOrders` wrappers.
+- [x] `backend/internal/service/market_maker.go` — load both maps once in `recordScoreQuotesChunk`; add a shared `repriceLocked` helper; have `repriceInventory` delegate through one-element maps.
+- [x] `backend/internal/persistence/dao/position_sql_test.go` — multiple positions, missing position, empty ids, nil tx.
+- [x] `backend/internal/persistence/dao/order_sql_test.go` — multiple live market-maker sells, ignores cancelled/user/opposite-side orders, empty ids, nil tx.
+- [x] `backend/internal/persistence/repository/market_test.go` — both wrappers inside `WithPlayersLocked`.
+- [x] `backend/internal/service/market_maker_test.go` — batch with a player lacking a position; batch with a position but no live order; existing batch and rollback tests unchanged.
+- [x] `docs/designs/2026-11-30-coefficient-refresh-batch-reads.md` — this decision.
+- No changes in this implementation: `backend/db/init.sql`, `backend/api/openapi.yaml`, DTOs, routes, controllers, frontend, `docs/domain.md`, `docs/errors.md`.
 
 ## Out of scope
 

@@ -36,4 +36,4 @@ Tests were written first, then the production code was implemented.
 - `go build ./...` — passed.
 - `go test ./internal/model/... ./internal/dto/...` — passed.
 - `go test ./internal/server/...` — passed (contract/docs).
-- Docker-backed tests (`internal/persistence/...`, `internal/service/...`, e2e) were intentionally not run; they are left for human review.
+- Docker-backed tests (`internal/persistence/...`, `internal/service/...`) were run by a human against the dev database and passed.
