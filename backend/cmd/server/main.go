@@ -72,6 +72,9 @@ func startServer() error {
 		return fmt.Errorf("configuración inválida: %w", err)
 	}
 
+	runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	logger := logger.NewLog()
 
 	logger.Info("Initializing DB connection")
@@ -86,7 +89,7 @@ func startServer() error {
 	db.SetMaxIdleConns(20)
 	db.SetConnMaxLifetime(5 * time.Minute)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	ctx, cancel := context.WithTimeout(runCtx, 5*time.Second)
 	defer cancel()
 
 	if err = db.PingContext(ctx); err != nil {
@@ -105,9 +108,6 @@ func startServer() error {
 		repository.WithInitialUserBalance(model.CreditsFromUnits(cfg.InitialUserBalance)),
 	)
 	adapterContainer := adapters.NewContainer(cfg)
-
-	runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	services, err := service.NewContainerWithSync(
 		ctx,
@@ -164,7 +164,7 @@ func startServer() error {
 	services.P2PExpiration.Stop()
 	services.SyncScheduler.Stop()
 
-	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), 10*time.Second)
+	shutdownCtx, cancelShutdown := context.WithTimeout(context.WithoutCancel(runCtx), 10*time.Second)
 	defer cancelShutdown()
 	if shutdownErr := services.SyncRuns.Shutdown(shutdownCtx); shutdownErr != nil {
 		logger.Warn("sync runs did not finish before shutdown", "error", shutdownErr.Error())
