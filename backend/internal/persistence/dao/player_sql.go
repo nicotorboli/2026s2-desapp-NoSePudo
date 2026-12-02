@@ -5,7 +5,6 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"strings"
 
 	"github.com/lib/pq"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/model"
@@ -15,6 +14,26 @@ var ErrNotFound = errors.New("player not found")
 
 const playerColumns = "id, external_id, name, club_name, league_name, league_code, " +
 	"date_of_birth, nationality, position, shirt_number, active, created_at, updated_at"
+
+const countPlayersQuery = `
+	SELECT COUNT(*) FROM players
+	WHERE ($1 OR active = TRUE)
+	  AND ($2 = '' OR league_code = $2 OR league_name ILIKE $2)
+	  AND ($3 = '' OR club_name ILIKE '%' || $3 || '%')
+	  AND ($4 = '' OR position ILIKE '%' || $4 || '%')
+	  AND ($5 = '' OR name ILIKE '%' || $5 || '%')`
+
+const listPlayersQuery = `
+	SELECT id, external_id, name, club_name, league_name, league_code, date_of_birth,
+	       nationality, position, shirt_number, active, created_at, updated_at
+	FROM players
+	WHERE ($1 OR active = TRUE)
+	  AND ($2 = '' OR league_code = $2 OR league_name ILIKE $2)
+	  AND ($3 = '' OR club_name ILIKE '%' || $3 || '%')
+	  AND ($4 = '' OR position ILIKE '%' || $4 || '%')
+	  AND ($5 = '' OR name ILIKE '%' || $5 || '%')
+	ORDER BY name ASC
+	LIMIT $6 OFFSET $7`
 
 type rowScanner interface {
 	Scan(dest ...any) error
@@ -46,47 +65,11 @@ func (d *PlayerSql) ListPlayers(ctx context.Context, f model.PlayerFilter) ([]mo
 		return nil, 0, fmt.Errorf("database connection is nil")
 	}
 
-	whereClauses := make([]string, 0)
-	args := make([]any, 0)
-	argIdx := 1
-
-	if !f.IncludeInactive {
-		whereClauses = append(whereClauses, "active = TRUE")
-	}
-
-	if f.League != "" {
-		whereClauses = append(whereClauses, fmt.Sprintf("(league_code = $%d OR league_name ILIKE $%d)", argIdx, argIdx))
-		args = append(args, f.League)
-		argIdx++
-	}
-
-	if f.Club != "" {
-		whereClauses = append(whereClauses, fmt.Sprintf("club_name ILIKE $%d", argIdx))
-		args = append(args, "%"+f.Club+"%")
-		argIdx++
-	}
-
-	if f.Position != "" {
-		whereClauses = append(whereClauses, fmt.Sprintf("position ILIKE $%d", argIdx))
-		args = append(args, "%"+f.Position+"%")
-		argIdx++
-	}
-
-	if f.Search != "" {
-		whereClauses = append(whereClauses, fmt.Sprintf("name ILIKE $%d", argIdx))
-		args = append(args, "%"+f.Search+"%")
-		argIdx++
-	}
-
-	whereSQL := ""
-	if len(whereClauses) > 0 {
-		whereSQL = " WHERE " + strings.Join(whereClauses, " AND ")
-	}
+	filters := []any{f.IncludeInactive, f.League, f.Club, f.Position, f.Search}
 
 	// 1. Total count query
-	countQuery := "SELECT COUNT(*) FROM players" + whereSQL
 	var total int64
-	if err := d.db.QueryRowContext(ctx, countQuery, args...).Scan(&total); err != nil {
+	if err := d.db.QueryRowContext(ctx, countPlayersQuery, filters...).Scan(&total); err != nil {
 		return nil, 0, fmt.Errorf("count players: %w", err)
 	}
 
@@ -101,15 +84,11 @@ func (d *PlayerSql) ListPlayers(ctx context.Context, f model.PlayerFilter) ([]mo
 	}
 	offset := (page - 1) * limit
 
-	queryArgs := make([]any, len(args), len(args)+2)
-	copy(queryArgs, args)
+	queryArgs := make([]any, 0, len(filters)+2)
+	queryArgs = append(queryArgs, filters...)
 	queryArgs = append(queryArgs, limit, offset)
-	dataQuery := fmt.Sprintf(
-		"SELECT "+playerColumns+" FROM players%s ORDER BY name ASC LIMIT $%d OFFSET $%d",
-		whereSQL, argIdx, argIdx+1,
-	)
 
-	rows, err := d.db.QueryContext(ctx, dataQuery, queryArgs...)
+	rows, err := d.db.QueryContext(ctx, listPlayersQuery, queryArgs...)
 	if err != nil {
 		return nil, 0, fmt.Errorf("query players: %w", err)
 	}

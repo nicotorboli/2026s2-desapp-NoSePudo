@@ -39,6 +39,20 @@ export const parseCredits = (val: string | number | undefined | null): number =>
   return Number.isNaN(parsed) ? 0 : parsed;
 };
 
+const trimTrailingZeros = (value: string): string => {
+  if (!value.includes('.')) {
+    return value;
+  }
+  let end = value.length;
+  while (end > 0 && value[end - 1] === '0') {
+    end -= 1;
+  }
+  if (end > 0 && value[end - 1] === '.') {
+    end -= 1;
+  }
+  return value.slice(0, end);
+};
+
 export const formatCredits = (
   val: string | number | undefined | null,
   decimals = 4
@@ -46,16 +60,11 @@ export const formatCredits = (
   const num = parseCredits(val);
   if (num === 0) return '0';
   const capped = Math.min(decimals, 2);
-  const fixed = num.toFixed(capped);
-  return fixed
-    .replace(/(\.\d*?[1-9])0+$/, '$1')
-    .replace(/\.0+$/, '')
-    .replace('.', ',');
+  return trimTrailingZeros(num.toFixed(capped)).replace('.', ',');
 };
 
 export const formatCreditDecimal = (val: string): string => {
-  const trimmed = val.includes('.') ? val.replace(/0+$/, '').replace(/\.$/, '') : val;
-  return trimmed.replace('.', ',');
+  return trimTrailingZeros(val).replace('.', ',');
 };
 
 export const translateOrderStatus = (status: string): string => {
