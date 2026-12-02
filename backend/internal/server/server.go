@@ -11,6 +11,7 @@ import (
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/controller"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/middleware"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/server/docs"
+	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/server/ops"
 )
 
 type Server struct {
@@ -27,6 +28,9 @@ func NewServer(
 	controllers *controller.Container,
 	middlewareContainer *middleware.Container,
 	contractPath string,
+	metrics *middleware.Metrics,
+	healthCheck ops.HealthCheck,
+	metricsHandler http.Handler,
 ) *Server {
 	s := &Server{
 		logger:      logger,
@@ -39,7 +43,11 @@ func NewServer(
 	// registrarle una ruta por fuera de la tabla.
 	s.router = buildMux(s.routes(), s.logger, s.middleware)
 
-	combined := docs.Mount(contractPath, s.router)
+	// metrics envuelve el mux entero (no cada ruta) para contar también los
+	// 404/405. ops.Mount y docs.Mount se antepone después, así que health,
+	// /metrics y los docs quedan fuera de la instrumentación.
+	instrumented := metrics.Observe(s.router)
+	combined := ops.Mount(healthCheck, metricsHandler, docs.Mount(contractPath, instrumented))
 
 	handler := middleware.Chain(
 		combined,

@@ -8,6 +8,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/adapters"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/controller"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/dto"
@@ -134,6 +137,8 @@ func newTestServer() *server.Server {
 }
 
 func newTestServerWith(verifier middleware.TokenVerifier) *server.Server {
+	registry := prometheus.NewRegistry()
+
 	return server.NewServer(
 		"127.0.0.1:8080",
 		logger.NewLog(),
@@ -149,6 +154,9 @@ func newTestServerWith(verifier middleware.TokenVerifier) *server.Server {
 		},
 		middleware.NewContainer(verifier),
 		filepath.Join("..", "..", "api", "openapi.yaml"),
+		middleware.NewMetrics(registry),
+		func(context.Context) error { return nil },
+		promhttp.HandlerFor(registry, promhttp.HandlerOpts{}),
 	)
 }
 

@@ -15,6 +15,9 @@ import (
 
 	_ "github.com/lib/pq"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/adapters"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/configuration"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/controller"
@@ -148,12 +151,17 @@ func newStackWith(t *testing.T, accessTTL, refreshTTL time.Duration) *stack {
 	controllers := controller.NewContainer(services)
 	middlewares := middleware.NewContainer(adapterContainer.JWT)
 
+	registry := prometheus.NewRegistry()
+
 	httpServer := httptest.NewServer(server.NewServer(
 		"",
 		log,
 		controllers,
 		middlewares,
 		filepath.Join("..", "..", "api", "openapi.yaml"),
+		middleware.NewMetrics(registry),
+		db.PingContext,
+		promhttp.HandlerFor(registry, promhttp.HandlerOpts{}),
 	))
 	t.Cleanup(httpServer.Close)
 
