@@ -192,16 +192,18 @@ func buildMux(routes []route, logger *slog.Logger, middlewares *middleware.Conta
 }
 
 func chainFor(r route, middlewares *middleware.Container) httphandler.Endpoint {
+	audited := middlewares.Audit.Log(r.pattern)(r.endpoint)
+
 	switch r.access {
 	case AccessAnonymous:
-		return r.endpoint
+		return audited
 	case AccessAuthenticated:
-		return middlewares.Authentication.RequireAccessToken()(r.endpoint)
+		return middlewares.Authentication.RequireAccessToken()(audited)
 	case AccessRenewal:
-		return middlewares.Authentication.RequireRefreshToken()(r.endpoint)
+		return middlewares.Authentication.RequireRefreshToken()(audited)
 	case AccessSuperuser:
 		return middlewares.Authentication.RequireAccessToken()(
-			middlewares.Authorization.Require(model.PrivilegeSuperuser)(r.endpoint),
+			middlewares.Authorization.Require(model.PrivilegeSuperuser)(audited),
 		)
 	case AccessUndeclared:
 		panic(fmt.Sprintf("la ruta %q no declara su nivel de acceso", r.pattern))
