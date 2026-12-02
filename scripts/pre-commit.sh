@@ -90,9 +90,9 @@ if [ -n "${UNFORMATTED}" ]; then
   exit 1
 fi
 
-# Step 2: Run go vet ./...
-echo "[INFO] Running go vet ./..."
-if ! go vet ./...; then
+# Step 2: Run go vet ./... with integration tests included, so no file is skipped
+echo "[INFO] Running go vet -tags=integration ./..."
+if ! go vet -tags=integration ./...; then
   echo "[ERROR] go vet reported compiler/analysis defects. Review diagnostic output above."
   exit 1
 fi

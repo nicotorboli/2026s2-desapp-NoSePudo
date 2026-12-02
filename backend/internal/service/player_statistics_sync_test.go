@@ -1,3 +1,5 @@
+//go:build integration
+
 package service_test
 
 import (
@@ -6,14 +8,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
-	"path/filepath"
 	"testing"
-	"time"
-
-	_ "github.com/lib/pq"
-	"github.com/testcontainers/testcontainers-go"
-	"github.com/testcontainers/testcontainers-go/modules/postgres"
-	"github.com/testcontainers/testcontainers-go/wait"
 
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/adapters/whoscored"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/model"
@@ -26,48 +21,8 @@ import (
 // para que el servicio corra contra persistencia real y no contra un mock.
 func startStatisticsPostgres(t *testing.T) *sql.DB {
 	t.Helper()
-	ctx := t.Context()
 
-	container, err := postgres.Run(ctx,
-		"postgres:15-alpine",
-		postgres.WithInitScripts(filepath.Join("..", "..", "db", "init.sql")),
-		postgres.WithDatabase("nsp_db"),
-		postgres.WithUsername("devuser"),
-		postgres.WithPassword("devpassword"),
-		testcontainers.WithWaitStrategy(
-			wait.ForLog("database system is ready to accept connections").
-				WithOccurrence(2).
-				WithStartupTimeout(60*time.Second),
-		),
-	)
-	if err != nil {
-		t.Fatalf("no se pudo levantar Postgres con testcontainers: %v", err)
-	}
-
-	t.Cleanup(func() {
-		if terminateErr := testcontainers.TerminateContainer(container); terminateErr != nil {
-			t.Logf("no se pudo terminar el contenedor: %v", terminateErr)
-		}
-	})
-
-	dataSource, err := container.ConnectionString(ctx, "sslmode=disable")
-	if err != nil {
-		t.Fatalf("no se pudo armar la cadena de conexión: %v", err)
-	}
-
-	db, err := sql.Open("postgres", dataSource)
-	if err != nil {
-		t.Fatalf("no se pudo abrir la conexión: %v", err)
-	}
-	t.Cleanup(func() { _ = db.Close() })
-
-	pingCtx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	if err := db.PingContext(pingCtx); err != nil {
-		t.Fatalf("la base no responde: %v", err)
-	}
-
-	return db
+	return sharedPostgres.Fresh(t)
 }
 
 var serviceSeedSeq int64
