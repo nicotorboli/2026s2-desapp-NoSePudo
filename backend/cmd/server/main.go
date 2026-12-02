@@ -21,6 +21,7 @@ import (
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/configuration"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/controller"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/logger"
+	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/metrics"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/middleware"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/model"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/persistence/dao"
@@ -114,6 +115,13 @@ func startServer() error {
 	)
 	adapterContainer := adapters.NewContainer(cfg)
 
+	registry := prometheus.NewRegistry()
+	registry.MustRegister(
+		collectors.NewGoCollector(),
+		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
+	)
+	metricsRecorder := metrics.NewPrometheusRecorder(registry)
+
 	services, err := service.NewContainerWithSync(
 		runCtx,
 		runCtx,
@@ -126,6 +134,7 @@ func startServer() error {
 			PlayersEnabled:     cfg.SyncPlayersEnabled,
 			StatisticsEnabled:  cfg.SyncStatisticsEnabled,
 		},
+		metricsRecorder,
 		logger,
 	)
 
@@ -158,18 +167,13 @@ func startServer() error {
 
 	contractPath := filepath.Join("api", "openapi.yaml")
 
-	registry := prometheus.NewRegistry()
-	registry.MustRegister(
-		collectors.NewGoCollector(),
-		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
-	)
-	metrics := middleware.NewMetrics(registry)
+	httpMetrics := middleware.NewMetrics(registry)
 	healthCheck := ops.HealthCheck(func(ctx context.Context) error { return db.PingContext(ctx) })
 	metricsHandler := promhttp.HandlerFor(registry, promhttp.HandlerOpts{})
 
 	srv := server.NewServer(
 		cfg.GetServerAddress(), logger, controllers, middlewares, contractPath,
-		metrics, healthCheck, metricsHandler,
+		httpMetrics, healthCheck, metricsHandler,
 	)
 
 	services.SyncScheduler.Start(runCtx)

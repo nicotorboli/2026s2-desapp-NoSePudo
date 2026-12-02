@@ -34,13 +34,33 @@ type PlacedOrder struct {
 	Order  model.Order
 }
 
-type MarketService struct {
-	market *repository.MarketRepository
-	now    func() time.Time
+type MarketOption func(*MarketService)
+
+// WithMarketMetrics cablea el recorder de métricas de dominio. Pasar nil deja
+// el no-op por defecto: así ningún test ni construcción existente tiene que
+// cambiar para seguir compilando.
+func WithMarketMetrics(metricsRecorder MetricsRecorder) MarketOption {
+	return func(s *MarketService) {
+		if metricsRecorder == nil {
+			return
+		}
+		s.metrics = metricsRecorder
+	}
 }
 
-func NewMarketService(market *repository.MarketRepository, now func() time.Time) *MarketService {
-	return &MarketService{market: market, now: now}
+type MarketService struct {
+	market  *repository.MarketRepository
+	now     func() time.Time
+	metrics MetricsRecorder
+}
+
+func NewMarketService(market *repository.MarketRepository, now func() time.Time, options ...MarketOption) *MarketService {
+	service := &MarketService{market: market, now: now, metrics: noopMetricsRecorder{}}
+	for _, option := range options {
+		option(service)
+	}
+
+	return service
 }
 
 func (s *MarketService) PlaceOrder(ctx context.Context, command PlaceOrderCommand) (PlacedOrder, error) {
@@ -61,6 +81,11 @@ func (s *MarketService) PlaceOrder(ctx context.Context, command PlaceOrderComman
 	})
 	if err != nil {
 		return PlacedOrder{}, translateMarketError(err)
+	}
+
+	s.metrics.OrderPlaced(string(command.Side))
+	if len(placed.Trades) > 0 {
+		s.metrics.TradeExecuted(len(placed.Trades))
 	}
 
 	return placed, nil

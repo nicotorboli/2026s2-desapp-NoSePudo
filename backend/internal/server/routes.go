@@ -159,6 +159,11 @@ func (s *Server) routes() []route {
 			endpoint: s.controllers.Market.Transactions(),
 		},
 		{
+			pattern:  "GET /analytics",
+			access:   AccessSuperuser,
+			endpoint: s.controllers.Analytics.Analytics(),
+		},
+		{
 			pattern:  "POST /p2p/sessions",
 			access:   AccessAuthenticated,
 			endpoint: s.controllers.P2P.Create(),
