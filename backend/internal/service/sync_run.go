@@ -48,6 +48,20 @@ type SyncScheduleRepository interface {
 	ReserveDue(ctx context.Context, now time.Time) ([]model.SyncSchedule, error)
 }
 
+type SyncRunOption func(*SyncRunService)
+
+// WithSyncRunMetrics cablea el recorder de métricas de dominio. Pasar nil
+// deja el no-op por defecto: así ningún test ni construcción existente tiene
+// que cambiar para seguir compilando.
+func WithSyncRunMetrics(metricsRecorder MetricsRecorder) SyncRunOption {
+	return func(s *SyncRunService) {
+		if metricsRecorder == nil {
+			return
+		}
+		s.metrics = metricsRecorder
+	}
+}
+
 // SyncRunService coordina las ejecuciones: crea el run, lo corre en segundo
 // plano y expone su estado y su progreso efímero.
 type SyncRunService struct {
@@ -57,6 +71,7 @@ type SyncRunService struct {
 	runs       SyncRunRepository
 	schedules  SyncScheduleRepository
 	logger     *slog.Logger
+	metrics    MetricsRecorder
 	progress   map[int64]dto.SyncRunProgress
 	wg         sync.WaitGroup
 	runTimeout time.Duration
@@ -71,12 +86,13 @@ func NewSyncRunService(
 	runs SyncRunRepository,
 	schedules SyncScheduleRepository,
 	logger *slog.Logger,
+	options ...SyncRunOption,
 ) *SyncRunService {
 	if runTimeout <= 0 {
 		runTimeout = 30 * time.Minute
 	}
 
-	return &SyncRunService{
+	service := &SyncRunService{
 		runCtx:     runCtx,
 		runTimeout: runTimeout,
 		players:    players,
@@ -84,8 +100,15 @@ func NewSyncRunService(
 		runs:       runs,
 		schedules:  schedules,
 		logger:     logger,
+		metrics:    noopMetricsRecorder{},
 		progress:   make(map[int64]dto.SyncRunProgress),
 	}
+
+	for _, option := range options {
+		option(service)
+	}
+
+	return service
 }
 
 // Trigger crea el run y, si arranca, lo lanza en segundo plano. Un actorID nil
@@ -230,7 +253,7 @@ func (s *SyncRunService) run(ctx context.Context, run model.SyncRun) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
 			s.logger.ErrorContext(ctx, "panic during sync run", "run_id", run.ID, "panic", recovered)
-			s.finish(run.ID, model.SyncRunResult{
+			s.finish(run, model.SyncRunResult{
 				Status:     model.SyncStatusFailed,
 				FinishedAt: time.Now(),
 				Message:    "synchronization panicked",
@@ -251,7 +274,7 @@ func (s *SyncRunService) run(ctx context.Context, run model.SyncRun) {
 		result.FinishedAt = time.Now()
 	}
 
-	s.finish(run.ID, result)
+	s.finish(run, result)
 }
 
 func (s *SyncRunService) dispatch(ctx context.Context, run model.SyncRun) (model.SyncRunResult, error) {
@@ -311,14 +334,15 @@ func (s *SyncRunService) runStatistics(ctx context.Context, run model.SyncRun) (
 	}, nil
 }
 
-func (s *SyncRunService) finish(id int64, result model.SyncRunResult) {
+func (s *SyncRunService) finish(run model.SyncRun, result model.SyncRunResult) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(s.runCtx), finishTimeout)
 	defer cancel()
 
-	if err := s.runs.Finish(ctx, id, result); err != nil {
-		s.logger.ErrorContext(ctx, "failed to finish sync run", "run_id", id, "error", err.Error())
+	if err := s.runs.Finish(ctx, run.ID, result); err != nil {
+		s.logger.ErrorContext(ctx, "failed to finish sync run", "run_id", run.ID, "error", err.Error())
 	}
-	s.clearProgress(id)
+	s.clearProgress(run.ID)
+	s.metrics.SyncRunFinished(string(run.Type), result.Status == model.SyncStatusFailed)
 }
 
 func (s *SyncRunService) setProgress(id int64, p Progress) {

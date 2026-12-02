@@ -23,6 +23,7 @@ type Container struct {
 	Portfolio          *PortfolioRepository
 	Registration       *RegistrationRepository
 	P2P                *P2PRepository
+	Analytics          *AnalyticsRepository
 }
 
 type containerSettings struct {
@@ -80,5 +81,6 @@ func NewContainer(db *sql.DB, daos *dao.Container, options ...ContainerOption) *
 			daos.Player,
 			daos.User,
 		),
+		Analytics: NewAnalyticsRepository(daos.Analytics),
 	}
 }

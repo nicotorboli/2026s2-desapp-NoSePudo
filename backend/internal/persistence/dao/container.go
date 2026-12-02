@@ -72,6 +72,7 @@ type Container struct {
 	Ledger             *LedgerSql
 	Quote              *QuoteSql
 	P2PSession         *P2PSessionSql
+	Analytics          *AnalyticsSql
 }
 
 func NewContainer(db *sql.DB) *Container {
@@ -96,5 +97,6 @@ func NewContainer(db *sql.DB) *Container {
 		Ledger:             NewLedgerDao(db),
 		Quote:              NewQuoteDao(db),
 		P2PSession:         NewP2PSessionDao(db),
+		Analytics:          NewAnalyticsDao(db),
 	}
 }

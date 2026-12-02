@@ -31,6 +31,8 @@ tags:
     description: Scheduled and manual synchronization runs
   - name: p2p
     description: Peer-to-peer token sessions
+  - name: analytics
+    description: Platform-wide advanced metrics
 
 paths:
 
@@ -1243,6 +1245,34 @@ paths:
         '500':
           $ref: '#/components/responses/InternalError'
 
+  /analytics:
+    get:
+      tags: [analytics]
+      summary: Platform-wide advanced metrics
+      operationId: getAdvancedAnalytics
+      x-access-level: superuser
+      description: |
+        Aggregates across the whole platform: trading volume, order activity,
+        credits in circulation, the active player catalog, the score
+        distribution, the active scoring strategy, and the last synchronization
+        run per type. Restricted to superuser because it exposes activity
+        summed across every user, not just the caller's own.
+      security:
+        - accessToken: []
+      responses:
+        '200':
+          description: The current snapshot of advanced analytics.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdvancedAnalytics'
+        '401':
+          $ref: '#/components/responses/Unauthenticated'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '500':
+          $ref: '#/components/responses/InternalError'
+
 components:
 
   securitySchemes:
@@ -1977,4 +2007,87 @@ components:
         executedAt:
           type: string
           format: date-time
+
+    SyncRunSummary:
+      type: object
+      required: [type, lastRunAt]
+      properties:
+        type:
+          type: string
+        lastRunAt:
+          type: string
+          format: date-time
+
+    MarketAnalytics:
+      type: object
+      required: [totalVolume, volume24h, creditsInCirculation, totalTrades, trades24h, ordersByStatus, ordersBySide]
+      properties:
+        totalVolume:
+          type: string
+          description: Total traded volume in whole credits rendered with four decimal places.
+        volume24h:
+          type: string
+          description: Traded volume in the last 24 hours, in whole credits rendered with four decimal places.
+        creditsInCirculation:
+          type: string
+          description: Sum of every user account's available and reserved balance, in whole credits rendered with four decimal places.
+        totalTrades:
+          type: integer
+          format: int64
+        trades24h:
+          type: integer
+          format: int64
+        ordersByStatus:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+          description: Order count keyed by order status.
+        ordersBySide:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int64
+          description: Order count keyed by order side.
+
+    ScoringAnalytics:
+      type: object
+      required: [activeStrategyId, activeStrategyActivatedAt, scoreDistribution]
+      properties:
+        activeStrategyId:
+          type: [integer, 'null']
+          description: Null when no scoring strategy has ever been activated.
+        activeStrategyActivatedAt:
+          type: [string, 'null']
+          format: date-time
+          description: Null when no scoring strategy has ever been activated.
+        scoreDistribution:
+          type: array
+          items:
+            type: integer
+            format: int64
+          description: Player count per percentile decile, from lowest to highest.
+
+    PlayerAnalytics:
+      type: object
+      required: [activePlayers, lastSyncRuns]
+      properties:
+        activePlayers:
+          type: integer
+          format: int64
+        lastSyncRuns:
+          type: array
+          items:
+            $ref: '#/components/schemas/SyncRunSummary'
+
+    AdvancedAnalytics:
+      type: object
+      required: [market, scoring, players]
+      properties:
+        market:
+          $ref: '#/components/schemas/MarketAnalytics'
+        scoring:
+          $ref: '#/components/schemas/ScoringAnalytics'
+        players:
+          $ref: '#/components/schemas/PlayerAnalytics'
 

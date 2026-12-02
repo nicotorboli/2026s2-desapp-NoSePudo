@@ -23,22 +23,28 @@ type Container struct {
 	Portfolio     *PortfolioService
 	P2P           *P2PService
 	P2PExpiration *P2PExpirationJob
+	Analytics     *AnalyticsService
 }
 
 // NewContainer arma el contenedor con las sincronizaciones configuradas por
 // defecto y el contexto de vida que recibe. Lo usan los tests; el proceso real
 // usa NewContainerWithSync.
+//
+// No recibe un MetricsRecorder: los services quedan con el no-op que ponen
+// ellos mismos por defecto, que es lo que a los tests existentes les importa.
 func NewContainer(ctx context.Context, runCtx context.Context, repos *repository.Container, adapterContainer *adapters.Container, logger *slog.Logger) (*Container, error) {
-	return buildContainer(ctx, runCtx, repos, adapterContainer, DefaultSyncSettings(), logger)
+	return buildContainer(ctx, runCtx, repos, adapterContainer, DefaultSyncSettings(), nil, logger)
 }
 
 // NewContainerWithSync es la construcción que usa cmd/server: recibe el
-// contexto de vida del proceso y la configuración de sincronizaciones.
-func NewContainerWithSync(ctx context.Context, runCtx context.Context, repos *repository.Container, adapterContainer *adapters.Container, settings SyncSettings, logger *slog.Logger) (*Container, error) {
-	return buildContainer(ctx, runCtx, repos, adapterContainer, settings, logger)
+// contexto de vida del proceso, la configuración de sincronizaciones y el
+// recorder de métricas de dominio que main.go construye sobre el registry del
+// proceso.
+func NewContainerWithSync(ctx context.Context, runCtx context.Context, repos *repository.Container, adapterContainer *adapters.Container, settings SyncSettings, metricsRecorder MetricsRecorder, logger *slog.Logger) (*Container, error) {
+	return buildContainer(ctx, runCtx, repos, adapterContainer, settings, metricsRecorder, logger)
 }
 
-func buildContainer(ctx context.Context, runCtx context.Context, repos *repository.Container, adapterContainer *adapters.Container, settings SyncSettings, logger *slog.Logger) (*Container, error) {
+func buildContainer(ctx context.Context, runCtx context.Context, repos *repository.Container, adapterContainer *adapters.Container, settings SyncSettings, metricsRecorder MetricsRecorder, logger *slog.Logger) (*Container, error) {
 	strategies, err := repos.ScoringStrategy.List(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("load scoring strategies: %w", err)
@@ -62,6 +68,7 @@ func buildContainer(ctx context.Context, runCtx context.Context, repos *reposito
 		logger,
 		WithScoreQuoteReader(repos.Market),
 		WithScoreQuoteWriter(marketMaker),
+		WithScoreMetrics(metricsRecorder),
 	)
 
 	player := NewPlayerService(
@@ -87,6 +94,7 @@ func buildContainer(ctx context.Context, runCtx context.Context, repos *reposito
 		repos.SyncRun,
 		repos.SyncSchedule,
 		logger,
+		WithSyncRunMetrics(metricsRecorder),
 	)
 
 	return &Container{
@@ -103,10 +111,11 @@ func buildContainer(ctx context.Context, runCtx context.Context, repos *reposito
 		),
 		SyncRuns:      syncRuns,
 		SyncScheduler: NewSyncScheduler(syncRuns, repos.SyncSchedule, settings, logger),
-		Market:        NewMarketService(repos.Market, time.Now),
+		Market:        NewMarketService(repos.Market, time.Now, WithMarketMetrics(metricsRecorder)),
 		MarketMaker:   marketMaker,
 		Portfolio:     NewPortfolioService(repos.Portfolio),
 		P2P:           NewP2PService(repos.P2P, repos.Player, time.Now),
 		P2PExpiration: NewP2PExpirationJob(repos.P2P, time.Now, logger),
+		Analytics:     NewAnalyticsService(repos.Analytics),
 	}, nil
 }

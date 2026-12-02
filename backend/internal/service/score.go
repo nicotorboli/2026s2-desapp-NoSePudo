@@ -71,6 +71,18 @@ func WithScoreQuoteWriter(writer QuoteWriter) ScoreOption {
 	}
 }
 
+// WithScoreMetrics cablea el recorder de métricas de dominio. Pasar nil deja
+// el no-op por defecto: así ningún test ni construcción existente tiene que
+// cambiar para seguir compilando.
+func WithScoreMetrics(metricsRecorder MetricsRecorder) ScoreOption {
+	return func(s *ScoreService) {
+		if metricsRecorder == nil {
+			return
+		}
+		s.metrics = metricsRecorder
+	}
+}
+
 type ScoreService struct {
 	strategies    map[int]model.ScoringStrategy
 	scores        ScoreRepository
@@ -82,6 +94,7 @@ type ScoreService struct {
 	logger        *slog.Logger
 	quotes        QuoteReader
 	quoteWriter   QuoteWriter
+	metrics       MetricsRecorder
 	coefficientMu sync.Mutex
 }
 
@@ -105,6 +118,7 @@ func NewScoreService(
 		players:      players,
 		statistics:   statistics,
 		logger:       logger,
+		metrics:      noopMetricsRecorder{},
 	}
 
 	for _, option := range options {
@@ -484,6 +498,8 @@ func (s *ScoreService) recordQuotes(
 }
 
 func (s *ScoreService) ListRanking(ctx context.Context, filter dto.PlayerFilterDTO, sortOrder string, offset int) (dto.PlayerRankingPageResponse, error) {
+	s.metrics.RankingQueried()
+
 	if filter.Limit <= 0 {
 		filter.Limit = 20
 	}

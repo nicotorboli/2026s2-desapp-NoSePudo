@@ -184,6 +184,7 @@ func TestDeclaredLevelsMatchTheSpecification(t *testing.T) {
 		"GET /p2p/sessions/{token}":                 AccessAuthenticated,
 		"POST /p2p/sessions/{token}/accept":         AccessAuthenticated,
 		"POST /p2p/sessions/{token}/cancel":         AccessAuthenticated,
+		"GET /analytics":                            AccessSuperuser,
 	}
 
 	declared := map[string]AccessLevel{}
