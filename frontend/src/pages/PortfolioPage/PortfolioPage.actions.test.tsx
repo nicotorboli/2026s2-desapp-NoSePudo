@@ -210,7 +210,7 @@ describe('PortfolioPage actions', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
 
-    await screen.findByText('Orden #5 cancelada exitosamente.');
+    expect(await screen.findByText('Orden #5 cancelada exitosamente.')).toBeDefined();
   });
 
   it('reports a cancellation failure without reloading the data', async () => {

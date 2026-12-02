@@ -436,9 +436,10 @@ describe('PlayerTrade', () => {
     fireEvent.change(quantityInput(), { target: { value: '10' } });
     fireEvent.click(screen.getByRole('button', { name: 'Comprar 10 tokens' }));
 
-    await screen.findByText(
+    const feedback = await screen.findByText(
       'Compra parcial: Compraste 4 de 10 tokens. Los 6 restantes quedaron esperando en el mercado.'
     );
+    expect(feedback).toBeDefined();
   });
 
   it('reports a pending buy order', async () => {
@@ -454,7 +455,7 @@ describe('PlayerTrade', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Comprar 1 token' }));
 
-    await screen.findByText(/tu orden límite fue publicada con éxito/i);
+    expect(await screen.findByText(/tu orden límite fue publicada con éxito/i)).toBeDefined();
   });
 
   it('reports an unexpected buy status with the generic message', async () => {
@@ -470,7 +471,7 @@ describe('PlayerTrade', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Comprar 1 token' }));
 
-    await screen.findByText('Orden procesada correctamente.');
+    expect(await screen.findByText('Orden procesada correctamente.')).toBeDefined();
   });
 
   it('reports a filled sell', async () => {
@@ -489,7 +490,7 @@ describe('PlayerTrade', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Vender' }));
     fireEvent.click(screen.getByRole('button', { name: 'Vender 1 token' }));
 
-    await screen.findByText('¡Venta exitosa! Vendiste 1 token de Jugador.');
+    expect(await screen.findByText('¡Venta exitosa! Vendiste 1 token de Jugador.')).toBeDefined();
   });
 
   it('reports a partially filled sell with the published quantity', async () => {
@@ -509,9 +510,10 @@ describe('PlayerTrade', () => {
     fireEvent.change(quantityInput(), { target: { value: '4' } });
     fireEvent.click(screen.getByRole('button', { name: 'Vender 4 tokens' }));
 
-    await screen.findByText(
+    const feedback = await screen.findByText(
       'Venta parcial: Vendiste 2 de 4 tokens. Los 2 restantes quedaron publicados en el mercado.'
     );
+    expect(feedback).toBeDefined();
   });
 
   it('reports a pending sell order', async () => {
@@ -530,7 +532,7 @@ describe('PlayerTrade', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Vender' }));
     fireEvent.click(screen.getByRole('button', { name: 'Vender 1 token' }));
 
-    await screen.findByText(/tu orden de venta fue publicada con éxito/i);
+    expect(await screen.findByText(/tu orden de venta fue publicada con éxito/i)).toBeDefined();
   });
 
   it('reports an unexpected sell status with the generic sell message', async () => {
@@ -549,7 +551,7 @@ describe('PlayerTrade', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Vender' }));
     fireEvent.click(screen.getByRole('button', { name: 'Vender 1 token' }));
 
-    await screen.findByText('Orden de venta procesada correctamente.');
+    expect(await screen.findByText('Orden de venta procesada correctamente.')).toBeDefined();
   });
 
   it('opens auth and explains an expired session on 401', async () => {
@@ -582,12 +584,12 @@ describe('PlayerTrade', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Comprar 1 token' }));
 
-    await screen.findByText(/no hay órdenes de venta en este momento/i);
+    expect(await screen.findByText(/no hay órdenes de venta en este momento/i)).toBeDefined();
 
     fireEvent.click(screen.getByRole('button', { name: 'Vender' }));
     fireEvent.click(screen.getByRole('button', { name: 'Vender 1 token' }));
 
-    await screen.findByText(/no hay órdenes de compra en este momento/i);
+    expect(await screen.findByText(/no hay órdenes de compra en este momento/i)).toBeDefined();
   });
 
   it('shows the API error message', async () => {
@@ -603,7 +605,7 @@ describe('PlayerTrade', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Comprar 1 token' }));
 
-    await screen.findByText('Saldo insuficiente para operar');
+    expect(await screen.findByText('Saldo insuficiente para operar')).toBeDefined();
   });
 
   it('shows the generic message for an error response without details', async () => {
@@ -617,7 +619,7 @@ describe('PlayerTrade', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Comprar 1 token' }));
 
-    await screen.findByText('Error al enviar la orden al mercado.');
+    expect(await screen.findByText('Error al enviar la orden al mercado.')).toBeDefined();
   });
 
   it('shows the connection message when the request never reached the server', async () => {
@@ -631,7 +633,7 @@ describe('PlayerTrade', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Comprar 1 token' }));
 
-    await screen.findByText('Error de conexión con el servidor.');
+    expect(await screen.findByText('Error de conexión con el servidor.')).toBeDefined();
   });
 
   it('toggles the order book, shows its loading state and lists both sides', async () => {
