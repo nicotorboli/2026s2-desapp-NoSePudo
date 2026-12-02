@@ -230,7 +230,7 @@ func TestBuildMuxPanicsOnAnUndeclaredLevel(t *testing.T) {
 
 	undeclared := []route{{pattern: "GET /sin-declarar", endpoint: stubController{}.endpoint()}}
 
-	buildMux(undeclared, nil, nil)
+	buildMux(undeclared, nil, middleware.NewContainer(stubVerifier{}))
 }
 
 // stubVerifier acepta toda credencial y declara el privilegio que se le pida.

@@ -13,6 +13,10 @@ import (
 
 	_ "github.com/lib/pq"
 
+	"github.com/prometheus/client_golang/prometheus"
+	"github.com/prometheus/client_golang/prometheus/collectors"
+	"github.com/prometheus/client_golang/prometheus/promhttp"
+
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/adapters"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/configuration"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/controller"
@@ -22,6 +26,7 @@ import (
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/persistence/dao"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/persistence/repository"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/server"
+	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/server/ops"
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/service"
 )
 
@@ -153,7 +158,19 @@ func startServer() error {
 
 	contractPath := filepath.Join("api", "openapi.yaml")
 
-	srv := server.NewServer(cfg.GetServerAddress(), logger, controllers, middlewares, contractPath)
+	registry := prometheus.NewRegistry()
+	registry.MustRegister(
+		collectors.NewGoCollector(),
+		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
+	)
+	metrics := middleware.NewMetrics(registry)
+	healthCheck := ops.HealthCheck(func(ctx context.Context) error { return db.PingContext(ctx) })
+	metricsHandler := promhttp.HandlerFor(registry, promhttp.HandlerOpts{})
+
+	srv := server.NewServer(
+		cfg.GetServerAddress(), logger, controllers, middlewares, contractPath,
+		metrics, healthCheck, metricsHandler,
+	)
 
 	services.SyncScheduler.Start(runCtx)
 	services.P2PExpiration.Start(runCtx)
