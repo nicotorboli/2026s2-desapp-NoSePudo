@@ -1,0 +1,38 @@
+---------------------------------------------------------------------
+TAG ENTREGA3-1.0
+---------------------------------------------------------------------
+NEW FEATURES (lo que están entregando y está funcionando):
+* Test de arquitectura que valida las reglas de capas (dominio no depende de
+  HTTP, persistencia no depende de service, etc.) recorriendo el grafo de
+  imports del proyecto con go/build.
+  backend/test/architecture/architecture_test.go
+* Auditoría de los web-services: middleware que loguea, por cada invocación,
+  timestamp, usuario/actor, operación, método, path, parámetros (whitelist,
+  el resto redactado), resultado y tiempo de ejecución.
+  backend/internal/middleware/audit.go
+* Métricas técnicas con Prometheus (requests totales, duración, requests en
+  vuelo) expuestas en /metrics, con Prometheus y Grafana dockerizados y un
+  dashboard provisto para visualizarlas en local.
+  backend/internal/middleware/metrics.go, backend/monitoring/
+* Endpoints de monitoreo estilo Actuator: /health/live, /health/ready,
+  /health y /metrics.
+  backend/internal/server/ops/ops.go
+* Endpoint de métricas avanzadas de negocio: GET /analytics, con agregados
+  de jugadores, scoring y mercado (volumen de trades de las últimas 24h,
+  créditos en circulación, distribución de scores, estrategia activa,
+  última sincronización).
+* Optimización de lecturas durante el refresco de coeficientes de liga
+  (market maker): las posiciones y órdenes vivas se leen en batch por chunk
+  de 500 jugadores en lugar de jugador por jugador, dentro de la misma
+  transacción.
+
+NOTES (ej: funcionalidad que falta, alguna consideración especial):
+* El repo usa Go en vez de Spring; la auditoría de web-services usa logging
+  estructurado propio (slog) en lugar de Log4j/logback, pero cubre los
+  mismos campos pedidos (timestamp, usuario, operación, parámetros, tiempo
+  de ejecución).
+
+
+KNOWN ISSUES (ej: funcionalidad que saben que están funcionando diferente,
+algún error conocido en la funcionalidad terminada, etc):
+* Ninguno relevado a la fecha de este tag.
