@@ -503,7 +503,8 @@ func (s *ScoreService) ListRanking(ctx context.Context, filter dto.PlayerFilterD
 
 func (s *ScoreService) listRankingByName(ctx context.Context, filter dto.PlayerFilterDTO, offset int) (dto.PlayerRankingPageResponse, error) {
 	modelFilter := dto.PlayerFilterAModelo(filter)
-	modelFilter.Page = offset/filter.Limit + 1
+	modelFilter.Page = 1
+	modelFilter.Limit = rankingMaxPlayers
 
 	page, err := s.players.ListPlayers(ctx, modelFilter)
 	if err != nil {
@@ -515,11 +516,28 @@ func (s *ScoreService) listRankingByName(ctx context.Context, filter dto.PlayerF
 		return dto.PlayerRankingPageResponse{}, err
 	}
 
+	sortRankingByName(items)
+
+	total := len(items)
+	start := offset
+	if start > total {
+		start = total
+	}
+	end := start + filter.Limit
+	if end > total {
+		end = total
+	}
+
+	pageItems := []dto.PlayerRankingItemResponse{}
+	if start < total {
+		pageItems = items[start:end]
+	}
+
 	return dto.PlayerRankingPageResponse{
-		Items:  items,
+		Items:  pageItems,
 		Offset: offset,
 		Limit:  filter.Limit,
-		Total:  int(page.Total),
+		Total:  total,
 	}, nil
 }
 
@@ -615,6 +633,12 @@ func (s *ScoreService) rankingItems(ctx context.Context, players []model.Player)
 	}
 
 	return items, nil
+}
+
+func sortRankingByName(items []dto.PlayerRankingItemResponse) {
+	sort.SliceStable(items, func(i, j int) bool {
+		return items[i].Score != nil && items[j].Score == nil
+	})
 }
 
 func sortRanking(items []dto.PlayerRankingItemResponse, ascending bool) {
