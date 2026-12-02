@@ -91,17 +91,20 @@ func startServer() error {
 	db.SetMaxIdleConns(20)
 	db.SetConnMaxLifetime(5 * time.Minute)
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-	defer cancel()
+	runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 
-	if err = db.PingContext(ctx); err != nil {
+	pingCtx, cancelPing := context.WithTimeout(runCtx, 5*time.Second)
+	defer cancelPing()
+
+	if err = db.PingContext(pingCtx); err != nil {
 		return fmt.Errorf("Database unreachable: %w", err)
 	}
 	logger.Info("Database connection successful")
 
 	daos := dao.NewContainer(db)
 
-	if err = ensureSchema(ctx, daos.Schema); err != nil {
+	if err = ensureSchema(runCtx, daos.Schema); err != nil {
 		return err
 	}
 	logger.Info("Database schema verified")
@@ -111,11 +114,8 @@ func startServer() error {
 	)
 	adapterContainer := adapters.NewContainer(cfg)
 
-	runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
-
 	services, err := service.NewContainerWithSync(
-		ctx,
+		runCtx,
 		runCtx,
 		repos,
 		adapterContainer,
@@ -133,21 +133,21 @@ func startServer() error {
 		return err
 	}
 	if cfg.HasSuperuserCredentials() {
-		if err = services.Auth.EnsureSuperuser(ctx, cfg.SuperuserEmail, cfg.SuperuserPassword); err != nil {
+		if err = services.Auth.EnsureSuperuser(runCtx, cfg.SuperuserEmail, cfg.SuperuserPassword); err != nil {
 			return fmt.Errorf("aprovisionar el superusuario: %w", err)
 		}
 		logger.Info("Superuser account ensured")
 
-		superuser, superuserErr := services.Auth.Superuser(ctx, cfg.SuperuserEmail)
+		superuser, superuserErr := services.Auth.Superuser(runCtx, cfg.SuperuserEmail)
 		if superuserErr != nil {
 			return fmt.Errorf("obtener el superusuario: %w", superuserErr)
 		}
-		if activationErr := services.Score.EnsureDefaultActivation(ctx, superuser.ID); activationErr != nil {
+		if activationErr := services.Score.EnsureDefaultActivation(runCtx, superuser.ID); activationErr != nil {
 			return fmt.Errorf("activar la estrategia por defecto: %w", activationErr)
 		}
 		logger.Info("Default scoring strategy ensured")
 
-		if err = services.MarketMaker.Bootstrap(ctx); err != nil {
+		if err = services.MarketMaker.Bootstrap(runCtx); err != nil {
 			return fmt.Errorf("preparar el mercado: %w", err)
 		}
 		logger.Info("Market bootstrapped")
