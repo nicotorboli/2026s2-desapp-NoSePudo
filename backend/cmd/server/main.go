@@ -78,6 +78,9 @@ func startServer() error {
 		return fmt.Errorf("configuración inválida: %w", err)
 	}
 
+	runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
 	logger := logger.NewLog()
 
 	logger.Info("Initializing DB connection")
@@ -91,9 +94,6 @@ func startServer() error {
 	db.SetMaxOpenConns(20)
 	db.SetMaxIdleConns(20)
 	db.SetConnMaxLifetime(5 * time.Minute)
-
-	runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stop()
 
 	pingCtx, cancelPing := context.WithTimeout(runCtx, 5*time.Second)
 	defer cancelPing()
@@ -185,7 +185,7 @@ func startServer() error {
 	services.P2PExpiration.Stop()
 	services.SyncScheduler.Stop()
 
-	shutdownCtx, cancelShutdown := context.WithTimeout(context.Background(), 10*time.Second)
+	shutdownCtx, cancelShutdown := context.WithTimeout(context.WithoutCancel(runCtx), 10*time.Second)
 	defer cancelShutdown()
 	if shutdownErr := services.SyncRuns.Shutdown(shutdownCtx); shutdownErr != nil {
 		logger.Warn("sync runs did not finish before shutdown", "error", shutdownErr.Error())
