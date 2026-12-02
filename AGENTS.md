@@ -46,7 +46,10 @@ Backend (from `backend/`):
 docker compose up -d        # Postgres on port 5433 (devuser/devpassword/nsp_db)
 go run ./cmd/server         # refuses to start without NSPPSQLDS, NSP_JWT_SECRET (>=32 bytes), or missing DB tables
 go build ./...
-go test -race ./...
+make test                   # unit tests only (no integration build tag, no Docker)
+make test-integration       # tests behind the "integration" build tag (Docker required)
+make test-e2e               # e2e package only (Docker required)
+make test-all               # unit + integration + e2e in one run (Docker required)
 ```
 
 Frontend (from `frontend/`): `npm run typecheck`, `npm run lint`, `npm run knip`, `npm run test`, `npm run test:coverage`, `npm run dev`.
@@ -56,11 +59,11 @@ Full backend check identical to CI: `./scripts/pre-commit.sh` from the repo root
 ## Gotchas
 
 - **Pre-commit hook** (`.githooks/pre-commit`) auto-formats staged Go files (`gofmt -w`, `golangci-lint --fix`, including `fieldalignment` struct-field reordering) and re-stages them; it may leave unstaged collateral edits in other files.
-- **Docker is required** for repository, service, and e2e tests (testcontainers). Tests must NOT silently skip and report `ok` when Docker is unavailable — missing Docker must fail loudly.
+- **Integration tests use the `integration` build tag** and e2e tests live in `backend/test/e2e`. Docker is required for both (testcontainers), and the `make test-integration` / `make test-e2e` targets fail loudly when Docker is unavailable. Tests must NOT silently skip and report `ok` when Docker is missing.
 - `go test -race` needs cgo (a C compiler); on Windows without one, run without `-race`. CI runs with `-race` on Linux.
 - **Schema changes**: `db/init.sql` only runs on an empty Postgres volume. After editing it: `docker compose down -v && docker compose up -d`.
 - golangci-lint is pinned in `.golangci-version` and enforced by `pre-commit.sh` (exact version match); notable rules: `gocyclo` max complexity 15, `fieldalignment` (order struct fields by type size).
 
 ## CI
 
-`.github/workflows/ci.yml` runs backend (`./scripts/pre-commit.sh`, then `go test -v -race -coverpkg=./...` with coverage) and frontend (`npm ci`, typecheck, lint, knip, `test:coverage`) jobs; both upload coverage artifacts consumed by a separate SonarQube job (`sonar-project.properties`). Local verification should match these steps.
+`.github/workflows/ci.yml` runs backend (`./scripts/pre-commit.sh`, unit tests without the integration tag, then `go test -v -race -tags=integration -coverpkg=./...` with coverage) and frontend (`npm ci`, typecheck, lint, knip, `test:coverage`) jobs; both upload coverage artifacts consumed by a separate SonarQube job (`sonar-project.properties`). Local verification should match these steps.
