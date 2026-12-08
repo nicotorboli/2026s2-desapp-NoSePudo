@@ -21,6 +21,10 @@ const (
 	defaultBcryptCost         = "12"
 	defaultInitialUserBalance = "1000"
 
+	defaultLogDir        = "./logs"
+	defaultLogKeepMonths = "2"
+	minLogKeepMonths     = 1
+
 	defaultSyncRunTimeout = "30m"
 	defaultSyncInterval   = "24h"
 
@@ -37,9 +41,11 @@ type Cfg struct {
 	JWTSecret              string
 	SuperuserEmail         string
 	SuperuserPassword      string
+	LogDir                 string
 	AccessTTL              time.Duration
 	RefreshTTL             time.Duration
 	BcryptCost             int
+	LogKeepMonths          int
 	InitialUserBalance     int64
 	SyncRunTimeout         time.Duration
 	SyncPlayersInterval    time.Duration
@@ -89,6 +95,11 @@ func LoadCfg() (*Cfg, error) {
 		return nil, err
 	}
 
+	logKeepMonths, err := logKeepMonthsFromEnv()
+	if err != nil {
+		return nil, err
+	}
+
 	return &Cfg{
 		PostgresDataSource:     os.Getenv("NSPPSQLDS"),
 		FootballDataAPIKey:     os.Getenv("NSPFOOTBALLDATAAPIKEY"),
@@ -97,9 +108,11 @@ func LoadCfg() (*Cfg, error) {
 		JWTSecret:              jwtSecret,
 		SuperuserEmail:         os.Getenv("NSP_SUPERUSER_EMAIL"),
 		SuperuserPassword:      os.Getenv("NSP_SUPERUSER_PASSWORD"),
+		LogDir:                 cmp.Or(os.Getenv("NSP_LOG_DIR"), defaultLogDir),
 		AccessTTL:              accessTTL,
 		RefreshTTL:             refreshTTL,
 		BcryptCost:             bcryptCost,
+		LogKeepMonths:          logKeepMonths,
 		InitialUserBalance:     initialUserBalance,
 		SyncRunTimeout:         syncRunTimeout,
 		SyncPlayersInterval:    syncPlayersInterval,
@@ -156,6 +169,21 @@ func bcryptCostFromEnv() (int, error) {
 	}
 	if value < minBcryptCost || value > maxBcryptCost {
 		return 0, fmt.Errorf("%s: %d está fuera del rango [%d, %d]", name, value, minBcryptCost, maxBcryptCost)
+	}
+
+	return value, nil
+}
+
+func logKeepMonthsFromEnv() (int, error) {
+	const name = "NSP_LOG_KEEP_MONTHS"
+	raw := cmp.Or(os.Getenv(name), defaultLogKeepMonths)
+
+	value, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %q no es un entero: %w", name, raw, err)
+	}
+	if value < minLogKeepMonths {
+		return 0, fmt.Errorf("%s: %d debe ser al menos %d", name, value, minLogKeepMonths)
 	}
 
 	return value, nil

@@ -32,6 +32,8 @@ coverage/
 *.test
 *.out
 *.log
+*.log.gz
+backend/logs/
 
 # Archivos del editor y del sistema operativo
 .DS_Store

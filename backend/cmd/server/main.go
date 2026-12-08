@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"log/slog"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -81,7 +82,11 @@ func startServer() error {
 	runCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 
-	logger := logger.NewLog()
+	logger, logCloser, err := logger.Init(slog.LevelInfo, cfg.LogDir, cfg.LogKeepMonths)
+	if err != nil {
+		return fmt.Errorf("inicializar el logger: %w", err)
+	}
+	defer func() { _ = logCloser.Close() }()
 
 	logger.Info("Initializing DB connection")
 
