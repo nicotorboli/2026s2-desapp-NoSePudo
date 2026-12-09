@@ -64,7 +64,7 @@ func seedSyncServiceUser(t *testing.T, db *sql.DB, email string) int64 {
 	return id
 }
 
-func newSyncServiceFixture(t *testing.T) *syncServiceFixture {
+func newSyncServiceFixture(t *testing.T, extra ...service.SyncRunOption) *syncServiceFixture {
 	t.Helper()
 
 	db := startStatisticsPostgres(t)
@@ -82,6 +82,7 @@ func newSyncServiceFixture(t *testing.T) *syncServiceFixture {
 		repos.SyncRun,
 		repos.SyncSchedule,
 		logger,
+		extra...,
 	)
 
 	return &syncServiceFixture{
@@ -422,5 +423,75 @@ func TestSyncRunServiceRecoverAndNotFound(t *testing.T) {
 
 	if _, err := f.svc.GetRun(t.Context(), 999999); !errors.Is(err, service.ErrSyncRunNotFound) {
 		t.Errorf("esperaba ErrSyncRunNotFound, obtuve %v", err)
+	}
+}
+
+// --- RankingCache: invalidación compartida desde runPlayers ---
+
+func TestSyncRunServiceRunPlayers_InvalidatesSharedRankingCache(t *testing.T) {
+	cache := service.NewRankingCache(time.Minute, 10)
+
+	scoreFixture := newScoreServiceFixtureWith(t, false, service.WithScoreRankingCache(cache))
+	playerID := scoreFixture.seedRatedPlayer(t, "Antes", 8.0)
+	if err := scoreFixture.svc.ActivateStrategy(t.Context(), testStrategyID, scoreFixture.actorID); err != nil {
+		t.Fatalf("ActivateStrategy: %v", err)
+	}
+	if _, err := scoreFixture.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0); err != nil {
+		t.Fatalf("ListRanking (miss): %v", err)
+	}
+	if _, err := scoreFixture.db.ExecContext(t.Context(), `UPDATE players SET name = 'Despues' WHERE id = $1`, playerID); err != nil {
+		t.Fatalf("no se pudo actualizar el nombre directamente: %v", err)
+	}
+
+	syncFixture := newSyncServiceFixture(t, service.WithSyncRunRankingCache(cache))
+	syncFixture.players.fn = func(context.Context, string) (dto.SyncPlayersResponse, error) {
+		return dto.SyncPlayersResponse{Status: "success"}, nil
+	}
+
+	if _, err := syncFixture.svc.Trigger(t.Context(), model.SyncTypePlayers, &syncFixture.actorID); err != nil {
+		t.Fatalf("Trigger: %v", err)
+	}
+	syncFixture.wait(t)
+
+	ranking, err := scoreFixture.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0)
+	if err != nil {
+		t.Fatalf("ListRanking tras el sync de jugadores: %v", err)
+	}
+	if ranking.Items[0].Name != "Despues" {
+		t.Fatalf("runPlayers debería haber invalidado el cache compartido, got %q", ranking.Items[0].Name)
+	}
+}
+
+func TestSyncRunServiceRunPlayers_InvalidatesSharedRankingCacheEvenOnError(t *testing.T) {
+	cache := service.NewRankingCache(time.Minute, 10)
+
+	scoreFixture := newScoreServiceFixtureWith(t, false, service.WithScoreRankingCache(cache))
+	playerID := scoreFixture.seedRatedPlayer(t, "Antes", 8.0)
+	if err := scoreFixture.svc.ActivateStrategy(t.Context(), testStrategyID, scoreFixture.actorID); err != nil {
+		t.Fatalf("ActivateStrategy: %v", err)
+	}
+	if _, err := scoreFixture.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0); err != nil {
+		t.Fatalf("ListRanking (miss): %v", err)
+	}
+	if _, err := scoreFixture.db.ExecContext(t.Context(), `UPDATE players SET name = 'Despues' WHERE id = $1`, playerID); err != nil {
+		t.Fatalf("no se pudo actualizar el nombre directamente: %v", err)
+	}
+
+	syncFixture := newSyncServiceFixture(t, service.WithSyncRunRankingCache(cache))
+	syncFixture.players.fn = func(context.Context, string) (dto.SyncPlayersResponse, error) {
+		return dto.SyncPlayersResponse{}, errors.New("forced sync failure")
+	}
+
+	if _, err := syncFixture.svc.Trigger(t.Context(), model.SyncTypePlayers, &syncFixture.actorID); err != nil {
+		t.Fatalf("Trigger: %v", err)
+	}
+	syncFixture.wait(t)
+
+	ranking, err := scoreFixture.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0)
+	if err != nil {
+		t.Fatalf("ListRanking tras el sync fallido: %v", err)
+	}
+	if ranking.Items[0].Name != "Despues" {
+		t.Fatalf("runPlayers debería invalidar el cache aunque SyncPlayers falle, got %q", ranking.Items[0].Name)
 	}
 }

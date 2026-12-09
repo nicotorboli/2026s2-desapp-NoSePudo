@@ -62,20 +62,32 @@ func WithSyncRunMetrics(metricsRecorder MetricsRecorder) SyncRunOption {
 	}
 }
 
+// WithSyncRunRankingCache cablea la instancia compartida de RankingCache.
+// Pasar nil deja el cache deshabilitado por defecto, igual que ScoreService.
+func WithSyncRunRankingCache(cache *RankingCache) SyncRunOption {
+	return func(s *SyncRunService) {
+		if cache == nil {
+			return
+		}
+		s.rankingCache = cache
+	}
+}
+
 // SyncRunService coordina las ejecuciones: crea el run, lo corre en segundo
 // plano y expone su estado y su progreso efímero.
 type SyncRunService struct {
-	runCtx     context.Context
-	players    PlayerSyncRunner
-	statistics StatisticsSyncRunner
-	runs       SyncRunRepository
-	schedules  SyncScheduleRepository
-	logger     *slog.Logger
-	metrics    MetricsRecorder
-	progress   map[int64]dto.SyncRunProgress
-	wg         sync.WaitGroup
-	runTimeout time.Duration
-	mu         sync.Mutex
+	runCtx       context.Context
+	players      PlayerSyncRunner
+	statistics   StatisticsSyncRunner
+	runs         SyncRunRepository
+	schedules    SyncScheduleRepository
+	logger       *slog.Logger
+	metrics      MetricsRecorder
+	rankingCache *RankingCache
+	progress     map[int64]dto.SyncRunProgress
+	wg           sync.WaitGroup
+	runTimeout   time.Duration
+	mu           sync.Mutex
 }
 
 func NewSyncRunService(
@@ -93,15 +105,16 @@ func NewSyncRunService(
 	}
 
 	service := &SyncRunService{
-		runCtx:     runCtx,
-		runTimeout: runTimeout,
-		players:    players,
-		statistics: statistics,
-		runs:       runs,
-		schedules:  schedules,
-		logger:     logger,
-		metrics:    noopMetricsRecorder{},
-		progress:   make(map[int64]dto.SyncRunProgress),
+		runCtx:       runCtx,
+		runTimeout:   runTimeout,
+		players:      players,
+		statistics:   statistics,
+		runs:         runs,
+		schedules:    schedules,
+		logger:       logger,
+		metrics:      noopMetricsRecorder{},
+		rankingCache: NewRankingCache(0, 0),
+		progress:     make(map[int64]dto.SyncRunProgress),
 	}
 
 	for _, option := range options {
@@ -289,6 +302,9 @@ func (s *SyncRunService) dispatch(ctx context.Context, run model.SyncRun) (model
 }
 
 func (s *SyncRunService) runPlayers(ctx context.Context, run model.SyncRun) (model.SyncRunResult, error) {
+	s.rankingCache.BeginMutation()
+	defer s.rankingCache.EndMutation()
+
 	actor := "system/cron"
 	if run.TriggeredBy != nil {
 		actor = fmt.Sprintf("user/%d", *run.TriggeredBy)
