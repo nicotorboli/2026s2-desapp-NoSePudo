@@ -101,6 +101,12 @@ func TestLoadCfgAppliesDefaultsForTheOptionalValues(t *testing.T) {
 	if !cfg.SyncPlayersEnabled || !cfg.SyncStatisticsEnabled {
 		t.Errorf("las sincronizaciones deberían venir habilitadas: %+v", cfg)
 	}
+	if cfg.RankingCacheTTL != 30*time.Second {
+		t.Errorf("RankingCacheTTL = %v, se esperaban 30s", cfg.RankingCacheTTL)
+	}
+	if cfg.RankingCacheMaxEntries != 5 {
+		t.Errorf("RankingCacheMaxEntries = %d, se esperaban 5", cfg.RankingCacheMaxEntries)
+	}
 }
 
 func TestLoadCfgAllowsDisablingTheDefaultSchedules(t *testing.T) {
@@ -124,6 +130,8 @@ func TestLoadCfgPrefersTheEnvironmentOverTheDefaults(t *testing.T) {
 	t.Setenv("NSP_ACCESS_TTL", "1s")
 	t.Setenv("NSP_REFRESH_TTL", "48h")
 	t.Setenv("NSP_BCRYPT_COST", "4")
+	t.Setenv("NSP_RANKING_CACHE_TTL", "1m")
+	t.Setenv("NSP_RANKING_CACHE_MAX_ENTRIES", "50")
 
 	cfg, err := configuration.LoadCfg()
 	if err != nil {
@@ -141,6 +149,31 @@ func TestLoadCfgPrefersTheEnvironmentOverTheDefaults(t *testing.T) {
 	}
 	if cfg.BcryptCost != 4 {
 		t.Errorf("BcryptCost = %d, se esperaba 4", cfg.BcryptCost)
+	}
+	if cfg.RankingCacheTTL != time.Minute {
+		t.Errorf("RankingCacheTTL = %v, se esperaba 1m", cfg.RankingCacheTTL)
+	}
+	if cfg.RankingCacheMaxEntries != 50 {
+		t.Errorf("RankingCacheMaxEntries = %d, se esperaban 50", cfg.RankingCacheMaxEntries)
+	}
+}
+
+// El cache de ranking define ttl<=0 y maxEntries<=0 como "deshabilitado", no
+// como una configuración inválida: LoadCfg no debería rechazarlos.
+func TestLoadCfgAllowsDisablingTheRankingCache(t *testing.T) {
+	withSecret(t)
+	t.Setenv("NSP_RANKING_CACHE_TTL", "0s")
+	t.Setenv("NSP_RANKING_CACHE_MAX_ENTRIES", "0")
+
+	cfg, err := configuration.LoadCfg()
+	if err != nil {
+		t.Fatalf("LoadCfg devolvió error: %v", err)
+	}
+	if cfg.RankingCacheTTL != 0 {
+		t.Errorf("RankingCacheTTL = %v, se esperaba 0", cfg.RankingCacheTTL)
+	}
+	if cfg.RankingCacheMaxEntries != 0 {
+		t.Errorf("RankingCacheMaxEntries = %d, se esperaba 0", cfg.RankingCacheMaxEntries)
 	}
 }
 

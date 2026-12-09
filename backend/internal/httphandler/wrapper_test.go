@@ -1,6 +1,7 @@
 package httphandler_test
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -8,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/nicotorboli/2026s2-desapp-NoSePudo/backend/internal/httphandler"
@@ -127,5 +129,47 @@ func TestErrorUnwrapsToItsCause(t *testing.T) {
 
 	if !errors.Is(wrapped, cause) {
 		t.Error("errors.Is no encuentra la causa a través del error de borde")
+	}
+}
+
+type stackTracingError struct {
+	msg   string
+	stack []byte
+}
+
+func (e *stackTracingError) Error() string      { return e.msg }
+func (e *stackTracingError) StackTrace() []byte { return e.stack }
+
+// Un error con StackTrace() (como el que recupera un pánico del cache de
+// ranking) sigue devolviendo el 500 genérico al cliente: el stack sólo tiene
+// que llegar al log interno, nunca a la respuesta.
+func TestWrapLogsTheStackTraceWithoutLeakingItToTheClient(t *testing.T) {
+	endpoint := func(http.ResponseWriter, *http.Request) error {
+		return &stackTracingError{msg: "ranking computation panicked: boom", stack: []byte("goroutine 1 [running]:\nmain.boom(...)")}
+	}
+
+	var logOutput bytes.Buffer
+	logger := slog.New(slog.NewTextHandler(&logOutput, nil))
+
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequestWithContext(t.Context(), http.MethodGet, "/", nil)
+	httphandler.Wrap(endpoint, logger).ServeHTTP(rec, req)
+
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, se esperaba %d", rec.Code, http.StatusInternalServerError)
+	}
+	var body map[string]string
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatalf("el cuerpo no es JSON: %v", err)
+	}
+	if body["error"] != "Internal Server Error" {
+		t.Errorf("error = %q: el cliente no debería ver nada del pánico", body["error"])
+	}
+	if bytes.Contains(rec.Body.Bytes(), []byte("goroutine")) {
+		t.Error("el stack trace se filtró a la respuesta HTTP")
+	}
+
+	if !strings.Contains(logOutput.String(), "goroutine 1 [running]") {
+		t.Errorf("el stack trace debería quedar en el log interno, log=%q", logOutput.String())
 	}
 }

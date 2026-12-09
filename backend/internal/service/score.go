@@ -83,6 +83,19 @@ func WithScoreMetrics(metricsRecorder MetricsRecorder) ScoreOption {
 	}
 }
 
+// WithScoreRankingCache cablea la instancia compartida de RankingCache.
+// Pasar nil deja el cache deshabilitado por defecto (NewRankingCache(0, 0):
+// nunca guarda nada, pero sigue siendo seguro llamarlo), así ningún test ni
+// construcción existente tiene que cambiar para seguir compilando.
+func WithScoreRankingCache(cache *RankingCache) ScoreOption {
+	return func(s *ScoreService) {
+		if cache == nil {
+			return
+		}
+		s.rankingCache = cache
+	}
+}
+
 type ScoreService struct {
 	strategies    map[int]model.ScoringStrategy
 	scores        ScoreRepository
@@ -95,6 +108,7 @@ type ScoreService struct {
 	quotes        QuoteReader
 	quoteWriter   QuoteWriter
 	metrics       MetricsRecorder
+	rankingCache  *RankingCache
 	coefficientMu sync.Mutex
 }
 
@@ -119,6 +133,7 @@ func NewScoreService(
 		statistics:   statistics,
 		logger:       logger,
 		metrics:      noopMetricsRecorder{},
+		rankingCache: NewRankingCache(0, 0),
 	}
 
 	for _, option := range options {
@@ -158,6 +173,9 @@ func (s *ScoreService) ActivateStrategy(ctx context.Context, strategyID int, act
 		return fmt.Errorf("unknown scoring strategy %d", strategyID)
 	}
 
+	s.rankingCache.BeginMutation()
+	defer s.rankingCache.EndMutation()
+
 	if err := s.activations.Activate(ctx, strategyID, actorID); err != nil {
 		return err
 	}
@@ -192,6 +210,9 @@ func (s *ScoreService) SetLeagueCoefficient(ctx context.Context, leagueCode stri
 
 	s.coefficientMu.Lock()
 	defer s.coefficientMu.Unlock()
+
+	s.rankingCache.BeginMutation()
+	defer s.rankingCache.EndMutation()
 
 	if err := s.coefficients.Set(ctx, leagueCode, coefficient, actorID); err != nil {
 		return err
@@ -267,6 +288,9 @@ func (s *ScoreService) GetLeagueCoefficient(ctx context.Context, leagueCode stri
 }
 
 func (s *ScoreService) RecalculateAfterSync(ctx context.Context, leagueCode string) error {
+	s.rankingCache.BeginMutation()
+	defer s.rankingCache.EndMutation()
+
 	activation, found, err := s.activations.Active(ctx)
 	if err != nil {
 		return fmt.Errorf("get active strategy: %w", err)
@@ -507,48 +531,55 @@ func (s *ScoreService) ListRanking(ctx context.Context, filter dto.PlayerFilterD
 		offset = 0
 	}
 
+	// Active() se consulta una sola vez por request: el mismo strategyID se
+	// usa para construir la clave del cache y para pedir los percentiles, así
+	// nunca pueden quedar desincronizados entre sí. El fallback a 0 en error o
+	// ausencia preserva el comportamiento que ya tenía rankingItems.
+	strategyID := 0
+	if activation, found, err := s.activations.Active(ctx); err == nil && found {
+		strategyID = activation.StrategyID
+	}
+
 	switch sortOrder {
 	case "name":
-		return s.listRankingByName(ctx, filter, offset)
+		return s.listRankingByName(ctx, filter, strategyID, offset)
 	case "", "score_desc", "score_asc":
-		return s.listRankingByScore(ctx, filter, offset, sortOrder == "score_asc")
+		return s.listRankingByScore(ctx, filter, strategyID, offset, sortOrder == "score_asc")
 	default:
 		return dto.PlayerRankingPageResponse{}, fmt.Errorf("invalid ranking sort %q", sortOrder)
 	}
 }
 
-func (s *ScoreService) listRankingByName(ctx context.Context, filter dto.PlayerFilterDTO, offset int) (dto.PlayerRankingPageResponse, error) {
-	modelFilter := dto.PlayerFilterAModelo(filter)
-	modelFilter.Page = 1
-	modelFilter.Limit = rankingMaxPlayers
-
-	page, err := s.players.ListPlayers(ctx, modelFilter)
-	if err != nil {
-		return dto.PlayerRankingPageResponse{}, fmt.Errorf("list players for ranking: %w", err)
+func (s *ScoreService) listRankingByName(ctx context.Context, filter dto.PlayerFilterDTO, strategyID, offset int) (dto.PlayerRankingPageResponse, error) {
+	key := rankingCacheKey{
+		strategyID: strategyID, search: filter.Search, league: filter.League,
+		club: filter.Club, position: filter.Position, includeInactive: filter.IncludeInactive,
+		sortOrder: "name",
 	}
 
-	items, err := s.rankingItems(ctx, page.Items)
+	items, err := s.rankingCache.GetOrCompute(ctx, key, func() ([]dto.PlayerRankingItemResponse, error) {
+		modelFilter := dto.PlayerFilterAModelo(filter)
+		modelFilter.Page = 1
+		modelFilter.Limit = rankingMaxPlayers
+
+		page, err := s.players.ListPlayers(ctx, modelFilter)
+		if err != nil {
+			return nil, fmt.Errorf("list players for ranking: %w", err)
+		}
+
+		built, err := s.rankingItems(ctx, page.Items, strategyID)
+		if err != nil {
+			return nil, err
+		}
+
+		sortRankingByName(built)
+		return built, nil
+	})
 	if err != nil {
 		return dto.PlayerRankingPageResponse{}, err
 	}
 
-	sortRankingByName(items)
-
-	total := len(items)
-	start := offset
-	if start > total {
-		start = total
-	}
-	end := start + filter.Limit
-	if end > total {
-		end = total
-	}
-
-	pageItems := []dto.PlayerRankingItemResponse{}
-	if start < total {
-		pageItems = items[start:end]
-	}
-
+	pageItems, total := rankingPage(items, offset, filter.Limit)
 	return dto.PlayerRankingPageResponse{
 		Items:  pageItems,
 		Offset: offset,
@@ -557,38 +588,40 @@ func (s *ScoreService) listRankingByName(ctx context.Context, filter dto.PlayerF
 	}, nil
 }
 
-func (s *ScoreService) listRankingByScore(ctx context.Context, filter dto.PlayerFilterDTO, offset int, ascending bool) (dto.PlayerRankingPageResponse, error) {
-	modelFilter := dto.PlayerFilterAModelo(filter)
-	modelFilter.Page = 1
-	modelFilter.Limit = rankingMaxPlayers
-
-	page, err := s.players.ListPlayers(ctx, modelFilter)
-	if err != nil {
-		return dto.PlayerRankingPageResponse{}, fmt.Errorf("list players for ranking: %w", err)
+func (s *ScoreService) listRankingByScore(ctx context.Context, filter dto.PlayerFilterDTO, strategyID, offset int, ascending bool) (dto.PlayerRankingPageResponse, error) {
+	sortOrder := "score_desc"
+	if ascending {
+		sortOrder = "score_asc"
+	}
+	key := rankingCacheKey{
+		strategyID: strategyID, search: filter.Search, league: filter.League,
+		club: filter.Club, position: filter.Position, includeInactive: filter.IncludeInactive,
+		sortOrder: sortOrder,
 	}
 
-	items, err := s.rankingItems(ctx, page.Items)
+	items, err := s.rankingCache.GetOrCompute(ctx, key, func() ([]dto.PlayerRankingItemResponse, error) {
+		modelFilter := dto.PlayerFilterAModelo(filter)
+		modelFilter.Page = 1
+		modelFilter.Limit = rankingMaxPlayers
+
+		page, err := s.players.ListPlayers(ctx, modelFilter)
+		if err != nil {
+			return nil, fmt.Errorf("list players for ranking: %w", err)
+		}
+
+		built, err := s.rankingItems(ctx, page.Items, strategyID)
+		if err != nil {
+			return nil, err
+		}
+
+		sortRanking(built, ascending)
+		return built, nil
+	})
 	if err != nil {
 		return dto.PlayerRankingPageResponse{}, err
 	}
 
-	sortRanking(items, ascending)
-
-	total := len(items)
-	start := offset
-	if start > total {
-		start = total
-	}
-	end := start + filter.Limit
-	if end > total {
-		end = total
-	}
-
-	pageItems := []dto.PlayerRankingItemResponse{}
-	if start < total {
-		pageItems = items[start:end]
-	}
-
+	pageItems, total := rankingPage(items, offset, filter.Limit)
 	return dto.PlayerRankingPageResponse{
 		Items:  pageItems,
 		Offset: offset,
@@ -597,18 +630,52 @@ func (s *ScoreService) listRankingByScore(ctx context.Context, filter dto.Player
 	}, nil
 }
 
-func (s *ScoreService) rankingItems(ctx context.Context, players []model.Player) ([]dto.PlayerRankingItemResponse, error) {
+// rankingPage pagina un ranking ya calculado y devuelve copias
+// independientes de los items de esa página (ver copyRankingItem): el slice
+// que recibe puede ser la entrada guardada en el cache, y el que devuelve
+// termina en la respuesta HTTP, en manos de un consumidor que no debería
+// poder mutar el estado compartido. La copia es O(limit), nunca O(len(items)).
+func rankingPage(items []dto.PlayerRankingItemResponse, offset, limit int) ([]dto.PlayerRankingItemResponse, int) {
+	total := len(items)
+	start := offset
+	if start > total {
+		start = total
+	}
+	end := start + limit
+	if end > total {
+		end = total
+	}
+
+	page := make([]dto.PlayerRankingItemResponse, 0, end-start)
+	for _, item := range items[start:end] {
+		page = append(page, copyRankingItem(item))
+	}
+	return page, total
+}
+
+// copyRankingItem copia un PlayerRankingItemResponse incluyendo los valores
+// apuntados por Score y Price. Name/Club/League/Position/ID se copian por
+// valor sin riesgo: los strings de Go son inmutables y ID es un int64 plano.
+func copyRankingItem(item dto.PlayerRankingItemResponse) dto.PlayerRankingItemResponse {
+	copied := item
+	if item.Score != nil {
+		score := *item.Score
+		copied.Score = &score
+	}
+	if item.Price != nil {
+		price := *item.Price
+		copied.Price = &price
+	}
+	return copied
+}
+
+func (s *ScoreService) rankingItems(ctx context.Context, players []model.Player, strategyID int) ([]dto.PlayerRankingItemResponse, error) {
 	ids := make([]int64, len(players))
 	for i, p := range players {
 		ids[i] = p.ID
 	}
 
-	activeStrategyID := 0
-	if activation, found, err := s.activations.Active(ctx); err == nil && found {
-		activeStrategyID = activation.StrategyID
-	}
-
-	percentiles, err := s.scores.LatestPercentiles(ctx, ids, activeStrategyID)
+	percentiles, err := s.scores.LatestPercentiles(ctx, ids, strategyID)
 	if err != nil {
 		return nil, fmt.Errorf("load latest percentiles: %w", err)
 	}

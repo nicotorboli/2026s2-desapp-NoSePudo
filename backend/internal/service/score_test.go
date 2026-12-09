@@ -736,3 +736,208 @@ func TestScoreServiceActivateStrategyUsaElEscritorPorLotes(t *testing.T) {
 		}
 	}
 }
+
+// --- RankingCache: integración con ScoreService ---
+
+var errForcedQuoteFailure = errors.New("forced failure for test")
+
+// countingFailingQuoteWriter tiene éxito en su primera llamada y falla en
+// todas las siguientes. Sirve para simular una escritura parcial: la
+// activación inicial cotiza bien, y un refresh posterior (p. ej. por un
+// cambio de coeficiente) falla después de que el coeficiente ya se persistió.
+type countingFailingQuoteWriter struct {
+	calls int
+}
+
+func (w *countingFailingQuoteWriter) RecordScoreQuote(_ context.Context, playerID int64, score float64, scoreID *int64, strategyName string) error {
+	return nil
+}
+
+func (w *countingFailingQuoteWriter) RecordScoreQuotes(_ context.Context, quotes []service.ScoreQuote) error {
+	w.calls++
+	if w.calls > 1 {
+		return errForcedQuoteFailure
+	}
+	return nil
+}
+
+func TestScoreServiceListRanking_CacheHitServesStaleDataUntilInvalidated(t *testing.T) {
+	cache := service.NewRankingCache(time.Minute, 10)
+	f := newScoreServiceFixtureWith(t, false, service.WithScoreRankingCache(cache))
+
+	playerID := f.seedRatedPlayer(t, "Antes", 8.0)
+	if err := f.svc.ActivateStrategy(t.Context(), testStrategyID, f.actorID); err != nil {
+		t.Fatalf("ActivateStrategy devolvió error: %v", err)
+	}
+
+	first, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0)
+	if err != nil {
+		t.Fatalf("ListRanking (miss) devolvió error: %v", err)
+	}
+	if len(first.Items) != 1 || first.Items[0].Name != "Antes" {
+		t.Fatalf("resultado inesperado del primer ListRanking: %+v", first)
+	}
+
+	// Cambio directo en la base, sin pasar por ningún BeginMutation: si el
+	// cache estuviera leyendo fresco, lo vería; si está sirviendo un hit, no.
+	if _, updateErr := f.db.ExecContext(t.Context(), `UPDATE players SET name = 'Despues' WHERE id = $1`, playerID); updateErr != nil {
+		t.Fatalf("no se pudo actualizar el nombre directamente: %v", updateErr)
+	}
+
+	second, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0)
+	if err != nil {
+		t.Fatalf("ListRanking (hit esperado) devolvió error: %v", err)
+	}
+	if second.Items[0].Name != "Antes" {
+		t.Fatalf("se esperaba un cache hit sirviendo el nombre viejo, got %q", second.Items[0].Name)
+	}
+
+	// BeginMutation/EndMutation son la API pública de invalidación: no hace
+	// falta ninguna escritura real de dominio para forzar un miss.
+	cache.BeginMutation()
+	cache.EndMutation()
+
+	third, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0)
+	if err != nil {
+		t.Fatalf("ListRanking (miss tras invalidar) devolvió error: %v", err)
+	}
+	if third.Items[0].Name != "Despues" {
+		t.Fatalf("tras invalidar se esperaba el nombre nuevo, got %q", third.Items[0].Name)
+	}
+}
+
+func TestScoreServiceListRanking_DistinctFiltersDoNotShareCacheEntries(t *testing.T) {
+	cache := service.NewRankingCache(time.Minute, 10)
+	f := newScoreServiceFixtureWith(t, false, service.WithScoreRankingCache(cache))
+
+	f.seedRatedPlayer(t, "Jugador", 8.0)
+	if err := f.svc.ActivateStrategy(t.Context(), testStrategyID, f.actorID); err != nil {
+		t.Fatalf("ActivateStrategy devolvió error: %v", err)
+	}
+
+	byName, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "name", 0)
+	if err != nil {
+		t.Fatalf("ListRanking (name) devolvió error: %v", err)
+	}
+	byScore, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0)
+	if err != nil {
+		t.Fatalf("ListRanking (score_desc) devolvió error: %v", err)
+	}
+
+	if len(byName.Items) != 1 || len(byScore.Items) != 1 {
+		t.Fatalf("se esperaba un item en cada orden, got %d y %d", len(byName.Items), len(byScore.Items))
+	}
+}
+
+func TestScoreServiceActivateStrategy_InvalidatesCacheOnReactivation(t *testing.T) {
+	cache := service.NewRankingCache(time.Minute, 10)
+	f := newScoreServiceFixtureWith(t, false, service.WithScoreRankingCache(cache))
+
+	playerID := f.seedRatedPlayer(t, "Antes", 8.0)
+	if err := f.svc.ActivateStrategy(t.Context(), testStrategyID, f.actorID); err != nil {
+		t.Fatalf("primera ActivateStrategy devolvió error: %v", err)
+	}
+
+	if _, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0); err != nil {
+		t.Fatalf("ListRanking (miss) devolvió error: %v", err)
+	}
+
+	if _, err := f.db.ExecContext(t.Context(), `UPDATE players SET name = 'Despues' WHERE id = $1`, playerID); err != nil {
+		t.Fatalf("no se pudo actualizar el nombre directamente: %v", err)
+	}
+
+	// Reactivar la MISMA estrategia: la clave del cache no cambia, así que
+	// sólo la invalidación explícita de ActivateStrategy puede forzar el miss.
+	if err := f.svc.ActivateStrategy(t.Context(), testStrategyID, f.actorID); err != nil {
+		t.Fatalf("segunda ActivateStrategy devolvió error: %v", err)
+	}
+
+	ranking, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0)
+	if err != nil {
+		t.Fatalf("ListRanking tras reactivar devolvió error: %v", err)
+	}
+	if ranking.Items[0].Name != "Despues" {
+		t.Fatalf("ActivateStrategy debería haber invalidado el cache, got %q", ranking.Items[0].Name)
+	}
+}
+
+func TestScoreServiceSetLeagueCoefficient_InvalidatesCacheOnChange(t *testing.T) {
+	cache := service.NewRankingCache(time.Minute, 10)
+	f := newScoreServiceFixtureWith(t, false, service.WithScoreRankingCache(cache))
+
+	playerID := f.seedRatedPlayer(t, "Antes", 8.0)
+	if err := f.svc.ActivateStrategy(t.Context(), testStrategyID, f.actorID); err != nil {
+		t.Fatalf("ActivateStrategy devolvió error: %v", err)
+	}
+
+	if _, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0); err != nil {
+		t.Fatalf("ListRanking (miss) devolvió error: %v", err)
+	}
+
+	if _, err := f.db.ExecContext(t.Context(), `UPDATE players SET name = 'Despues' WHERE id = $1`, playerID); err != nil {
+		t.Fatalf("no se pudo actualizar el nombre directamente: %v", err)
+	}
+
+	if err := f.svc.SetLeagueCoefficient(t.Context(), "PL", 1.5, f.actorID); err != nil {
+		t.Fatalf("SetLeagueCoefficient devolvió error: %v", err)
+	}
+
+	ranking, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0)
+	if err != nil {
+		t.Fatalf("ListRanking tras el cambio de coeficiente devolvió error: %v", err)
+	}
+	if ranking.Items[0].Name != "Despues" {
+		t.Fatalf("SetLeagueCoefficient debería haber invalidado el cache, got %q", ranking.Items[0].Name)
+	}
+}
+
+func TestScoreServiceSetLeagueCoefficient_InvalidatesCacheEvenOnPartialRefreshError(t *testing.T) {
+	cache := service.NewRankingCache(time.Minute, 10)
+	writer := &countingFailingQuoteWriter{}
+	f := newScoreServiceFixtureWith(t, false, service.WithScoreRankingCache(cache), service.WithScoreQuoteWriter(writer))
+
+	playerID := f.seedRatedPlayer(t, "Antes", 8.0)
+	if err := f.svc.ActivateStrategy(t.Context(), testStrategyID, f.actorID); err != nil {
+		t.Fatalf("ActivateStrategy devolvió error: %v", err)
+	}
+
+	if _, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0); err != nil {
+		t.Fatalf("ListRanking (miss) devolvió error: %v", err)
+	}
+
+	if _, err := f.db.ExecContext(t.Context(), `UPDATE players SET name = 'Despues' WHERE id = $1`, playerID); err != nil {
+		t.Fatalf("no se pudo actualizar el nombre directamente: %v", err)
+	}
+
+	if err := f.svc.SetLeagueCoefficient(t.Context(), "PL", 1.5, f.actorID); !errors.Is(err, errForcedQuoteFailure) {
+		t.Fatalf("se esperaba que el refresh de quotes fallara, got %v", err)
+	}
+
+	ranking, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0)
+	if err != nil {
+		t.Fatalf("ListRanking tras el error parcial devolvió error: %v", err)
+	}
+	if ranking.Items[0].Name != "Despues" {
+		t.Fatalf("la invalidación debería correr aunque el refresh haya fallado parcialmente, got %q", ranking.Items[0].Name)
+	}
+}
+
+func TestScoreServiceListRanking_ConstructedWithoutRankingCacheOptionStillWorks(t *testing.T) {
+	// Sin WithScoreRankingCache: el default deshabilitado (NewRankingCache(0,
+	// 0)) tiene que seguir siendo seguro de usar, igual que cualquier test
+	// existente que construye el service sin conocer el cache.
+	f := newScoreServiceFixture(t)
+	f.seedRatedPlayer(t, "Jugador", 8.0)
+
+	if err := f.svc.ActivateStrategy(t.Context(), testStrategyID, f.actorID); err != nil {
+		t.Fatalf("ActivateStrategy devolvió error: %v", err)
+	}
+
+	ranking, err := f.svc.ListRanking(t.Context(), dto.PlayerFilterDTO{Limit: 25}, "score_desc", 0)
+	if err != nil {
+		t.Fatalf("ListRanking devolvió error: %v", err)
+	}
+	if len(ranking.Items) != 1 {
+		t.Fatalf("items = %d, se esperaba 1", len(ranking.Items))
+	}
+}

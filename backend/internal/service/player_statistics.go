@@ -28,22 +28,51 @@ type WhoscoredClient interface {
 	FetchLeagueStatistics(ctx context.Context, leagueCode string) ([]whoscored.PlayerStatisticsRow, error)
 }
 
-type PlayerStatisticsServiceImpl struct {
-	adapter    WhoscoredClient
-	players    PlayerRepository
-	statistics PlayerStatisticsRepository
-	scores     *ScoreService
-	logger     *slog.Logger
+type PlayerStatisticsOption func(*PlayerStatisticsServiceImpl)
+
+// WithPlayerStatisticsRankingCache cablea la instancia compartida de
+// RankingCache. Pasar nil deja el cache deshabilitado por defecto, igual que
+// ScoreService y SyncRunService.
+func WithPlayerStatisticsRankingCache(cache *RankingCache) PlayerStatisticsOption {
+	return func(s *PlayerStatisticsServiceImpl) {
+		if cache == nil {
+			return
+		}
+		s.rankingCache = cache
+	}
 }
 
-func NewPlayerStatisticsService(adapter WhoscoredClient, players PlayerRepository, statistics PlayerStatisticsRepository, scores *ScoreService, logger *slog.Logger) *PlayerStatisticsServiceImpl {
-	return &PlayerStatisticsServiceImpl{
-		adapter:    adapter,
-		players:    players,
-		statistics: statistics,
-		scores:     scores,
-		logger:     logger,
+type PlayerStatisticsServiceImpl struct {
+	adapter      WhoscoredClient
+	players      PlayerRepository
+	statistics   PlayerStatisticsRepository
+	scores       *ScoreService
+	logger       *slog.Logger
+	rankingCache *RankingCache
+}
+
+func NewPlayerStatisticsService(
+	adapter WhoscoredClient,
+	players PlayerRepository,
+	statistics PlayerStatisticsRepository,
+	scores *ScoreService,
+	logger *slog.Logger,
+	options ...PlayerStatisticsOption,
+) *PlayerStatisticsServiceImpl {
+	service := &PlayerStatisticsServiceImpl{
+		adapter:      adapter,
+		players:      players,
+		statistics:   statistics,
+		scores:       scores,
+		logger:       logger,
+		rankingCache: NewRankingCache(0, 0),
 	}
+
+	for _, option := range options {
+		option(service)
+	}
+
+	return service
 }
 
 func (s *PlayerStatisticsServiceImpl) GetPlayerStatistics(ctx context.Context, playerID int64) ([]dto.PlayerStatisticsResponse, error) {
@@ -67,7 +96,17 @@ func (s *PlayerStatisticsServiceImpl) GetPlayerStatistics(ctx context.Context, p
 	return items, nil
 }
 
+// SyncStatistics sincroniza todas las ligas y, por cada una, recalcula los
+// scores (ver RecalculateAfterSync). BeginMutation/EndMutation acá afuera
+// envuelve el loop completo: cada liga ya abre y cierra su propio bracket
+// interno dentro de RecalculateAfterSync, pero sin este bracket exterior el
+// contador de mutaciones volvería a cero entre una liga y la siguiente, y el
+// cache podría guardar un ranking con una liga ya recalculada y las demás
+// todavía no.
 func (s *PlayerStatisticsServiceImpl) SyncStatistics(ctx context.Context) (dto.SyncStatisticsResponse, error) {
+	s.rankingCache.BeginMutation()
+	defer s.rankingCache.EndMutation()
+
 	totalProcessed := 0
 	totalMatched := 0
 	totalUnmatched := 0
