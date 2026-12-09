@@ -17,6 +17,15 @@ type APIError interface {
 
 type Endpoint func(w http.ResponseWriter, req *http.Request) error
 
+// stackTracer lo implementan los errores que conservan el stack trace de un
+// pánico recuperado (ver service.rankingComputePanicError). El wrapper lo
+// detecta para loguearlo, sin que el paquete de servicio dependa de este ni
+// de ningún logger.
+type stackTracer interface {
+	error
+	StackTrace() []byte
+}
+
 func Wrap(endpoint Endpoint, log *slog.Logger) http.HandlerFunc {
 	return func(w http.ResponseWriter, req *http.Request) {
 		// El logger se publica en el contexto acá, que es el decorador más
@@ -44,7 +53,14 @@ func Wrap(endpoint Endpoint, log *slog.Logger) http.HandlerFunc {
 			return
 		}
 
-		log.ErrorContext(ctx, "Internal server error", "error", err.Error())
+		// El cliente siempre recibe el mismo 500 genérico: el stack trace
+		// (si lo hay) sólo se agrega como atributo extra del log interno,
+		// nunca en la respuesta.
+		if st, ok := errors.AsType[stackTracer](err); ok {
+			log.ErrorContext(ctx, "Internal server error", "error", err.Error(), "stack", string(st.StackTrace()))
+		} else {
+			log.ErrorContext(ctx, "Internal server error", "error", err.Error())
+		}
 		if encodeErr := Encode(w, http.StatusInternalServerError, map[string]string{"error": "Internal Server Error"}); encodeErr != nil {
 			log.ErrorContext(ctx, "Error encoding internal server error", "error", encodeErr.Error())
 		}
