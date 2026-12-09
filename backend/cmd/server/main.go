@@ -139,6 +139,10 @@ func startServer() error {
 			PlayersEnabled:     cfg.SyncPlayersEnabled,
 			StatisticsEnabled:  cfg.SyncStatisticsEnabled,
 		},
+		service.RankingCacheSettings{
+			TTL:        cfg.RankingCacheTTL,
+			MaxEntries: cfg.RankingCacheMaxEntries,
+		},
 		metricsRecorder,
 		logger,
 	)

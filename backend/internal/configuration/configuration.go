@@ -29,6 +29,9 @@ const (
 	defaultSyncInterval   = "24h"
 
 	minSyncInterval = 15 * time.Minute
+
+	defaultRankingCacheTTL        = "30s"
+	defaultRankingCacheMaxEntries = "5"
 )
 
 var ErrMissingJWTSecret = errors.New("NSP_JWT_SECRET es obligatorio y debe tener al menos 32 bytes")
@@ -52,6 +55,8 @@ type Cfg struct {
 	SyncStatisticsInterval time.Duration
 	SyncPlayersEnabled     bool
 	SyncStatisticsEnabled  bool
+	RankingCacheTTL        time.Duration
+	RankingCacheMaxEntries int
 }
 
 func LoadCfg() (*Cfg, error) {
@@ -100,6 +105,16 @@ func LoadCfg() (*Cfg, error) {
 		return nil, err
 	}
 
+	rankingCacheTTL, err := rankingCacheTTLFromEnv()
+	if err != nil {
+		return nil, err
+	}
+
+	rankingCacheMaxEntries, err := rankingCacheMaxEntriesFromEnv()
+	if err != nil {
+		return nil, err
+	}
+
 	return &Cfg{
 		PostgresDataSource:     os.Getenv("NSPPSQLDS"),
 		FootballDataAPIKey:     os.Getenv("NSPFOOTBALLDATAAPIKEY"),
@@ -119,6 +134,8 @@ func LoadCfg() (*Cfg, error) {
 		SyncStatisticsInterval: syncStatisticsInterval,
 		SyncPlayersEnabled:     syncEnabledFromEnv("NSP_SYNC_PLAYERS_ENABLED"),
 		SyncStatisticsEnabled:  syncEnabledFromEnv("NSP_SYNC_STATISTICS_ENABLED"),
+		RankingCacheTTL:        rankingCacheTTL,
+		RankingCacheMaxEntries: rankingCacheMaxEntries,
 	}, nil
 }
 
@@ -205,4 +222,36 @@ func syncIntervalFromEnv(name string) (time.Duration, error) {
 // el valor explícito "false" lo apaga.
 func syncEnabledFromEnv(name string) bool {
 	return os.Getenv(name) != "false"
+}
+
+// rankingCacheTTLFromEnv lee el TTL del cache de ranking. A diferencia de
+// durationFromEnv, acepta valores no positivos a propósito: ttl <= 0 es un
+// comportamiento definido de RankingCache (cachear nunca tiene efecto, pero
+// la deduplicación de cálculos concurrentes sigue funcionando), no una
+// configuración inválida que haya que rechazar.
+func rankingCacheTTLFromEnv() (time.Duration, error) {
+	const name = "NSP_RANKING_CACHE_TTL"
+	raw := cmp.Or(os.Getenv(name), defaultRankingCacheTTL)
+
+	value, err := time.ParseDuration(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %q no es una duración válida: %w", name, raw, err)
+	}
+
+	return value, nil
+}
+
+// rankingCacheMaxEntriesFromEnv lee el límite de entradas del cache de
+// ranking. Igual que el TTL, acepta valores no positivos: maxEntries <= 0
+// deshabilita el guardado sin afectar la deduplicación.
+func rankingCacheMaxEntriesFromEnv() (int, error) {
+	const name = "NSP_RANKING_CACHE_MAX_ENTRIES"
+	raw := cmp.Or(os.Getenv(name), defaultRankingCacheMaxEntries)
+
+	value, err := strconv.Atoi(raw)
+	if err != nil {
+		return 0, fmt.Errorf("%s: %q no es un entero: %w", name, raw, err)
+	}
+
+	return value, nil
 }
